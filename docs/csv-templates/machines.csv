@@ -1,0 +1,5 @@
+code,name,machine_class,machine_type,section_name,status,notes
+EBM-01,EBM Machine 01,moulding,ebm,Blow Moulding (EBM + IBM),running,
+IBM-01,IBM Machine 01,moulding,ibm,Blow Moulding (EBM + IBM),running,
+INJ-01,Injection Machine 01,moulding,injection,Injection Moulding,running,
+PRN-01,Printing Machine 01,printing,printing,Printing,running,

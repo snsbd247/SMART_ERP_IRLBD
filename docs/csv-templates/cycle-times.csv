@@ -1,0 +1,4 @@
+machine_code,mould_code,product_code,cycle_seconds,cavity_override
+EBM-01,MLD-001,,22,
+INJ-01,MLD-002,,18,3
+PRN-01,,ITM-0002,8,

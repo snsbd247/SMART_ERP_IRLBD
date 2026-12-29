@@ -337,12 +337,23 @@ class QueryBuilder<T = any> implements PromiseLike<Result<T>> {
           const [parent, col] = f.col.split(".", 2);
           (byParent[parent] ||= []).push({ col, op: f.op, val: f.val });
         }
+        // The dotted prefix is whatever the select used — which may be an
+        // embed alias (`invoice:sales_invoices_v2!inner(...)`) rather than a
+        // real table. Querying the alias gives a 404 and the filter is lost,
+        // so resolve it back to the embedded table name first. The foreign
+        // key is still guessed from the alias, which usually names the column
+        // better than the table does (`invoice` → `invoice_id`).
+        // `_select` is already stripped of relation columns, so re-parsing it
+        // finds no embeds; the parsed embeds from `.select()` are kept here.
+        const embeds = this._relationEmbeds;
         for (const [parent, pfilters] of Object.entries(byParent)) {
-          const fk = relationForeignKey(parent);
+          const embed = embeds.find((e) => e.alias === parent);
+          const parentTable = embed?.table ?? parent;
+          const fk = embed?.fk ?? relationForeignKey(parent) ?? relationForeignKey(parentTable);
           if (!fk) continue;
           // Fetch parent IDs that match the relation filters.
           const parentQs = buildQS({ select: "id", filters: pfilters, orders: [], limit: 10000 });
-          const parentRes = await call<any[]>("GET", `/v1/db/${parent}${parentQs}`);
+          const parentRes = await call<any[]>("GET", `/v1/db/${parentTable}${parentQs}`);
           const ids = Array.isArray(parentRes.data) ? parentRes.data.map((r: any) => r.id) : [];
           // Replace relation filters with a local IN-filter.
           this._filters = this._filters.filter((f) => !f.col.startsWith(`${parent}.`));

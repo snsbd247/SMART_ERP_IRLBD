@@ -1,0 +1,3 @@
+code,name,ownership,customer_code,cavity_count,product_code,status,notes
+MLD-001,325ml RB Mould,own,,4,ITM-0002,running,
+MLD-002,100ml NM Bottle Mould,customer,CUS-001,3,ITM-0005,running,customer-owned mould

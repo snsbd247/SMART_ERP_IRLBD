@@ -1,6 +1,6 @@
 import { getApiBaseUrl, getLaravelAuthHeaders } from "@/lib/laravel-auth";
 
-const path = "/stock-transfers";
+const path = "/v1/stock-transfers";
 
 async function req(method: string, url: string, body?: any) {
   const base = getApiBaseUrl();

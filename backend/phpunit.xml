@@ -17,6 +17,9 @@
         </include>
     </source>
     <php>
+        <!-- The real APP_URL carries the /irlerp sub-path; Laravel then builds
+             test requests at irlerp/api/... and every route 404s. -->
+        <env force="true" name="APP_URL" value="http://localhost"/>
         <env force="true" name="APP_ENV" value="testing"/>
         <env name="APP_KEY" value="base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="/>
         <env name="BCRYPT_ROUNDS" value="4"/>

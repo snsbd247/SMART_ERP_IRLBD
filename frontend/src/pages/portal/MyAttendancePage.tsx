@@ -47,7 +47,7 @@ export default function MyAttendancePage() {
   const loadToday = useCallback(async () => {
     if (!laravel) return;
     try {
-      const res = await callPortalApi("/api/v1/portal/attendance/today");
+      const res = await callPortalApi("/v1/portal/attendance/today");
       setToday(res.data);
       setBranchGeo(res.branch);
     } catch { /* ignore */ }
@@ -62,7 +62,7 @@ export default function MyAttendancePage() {
     async (status: "granted" | "denied" | "timeout" | "unavailable" | "error", message?: string) => {
       if (!laravel) return;
       try {
-        await callPortalApi("/api/v1/portal/attendance/geo-permission", {
+        await callPortalApi("/v1/portal/attendance/geo-permission", {
           method: "POST",
           body: JSON.stringify({ status, context: "check_in", message: message ?? null }),
         });
@@ -86,7 +86,7 @@ export default function MyAttendancePage() {
       async (pos) => {
         await logGeoPermission("granted");
         try {
-          const res = await callPortalApi("/api/v1/portal/attendance/self", {
+          const res = await callPortalApi("/v1/portal/attendance/self", {
             method: "POST",
             body: JSON.stringify({
               action,

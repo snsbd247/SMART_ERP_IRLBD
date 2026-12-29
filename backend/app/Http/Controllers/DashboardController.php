@@ -35,13 +35,14 @@ class DashboardController extends BaseController
             $totalSales += (float) $q->sum('grand_total');
         }
 
-        // ---------- Purchases (v1 + v2) ----------
+        // ---------- Purchases ----------
+        // `purchase_orders` is NOT a purchases table: it carries customer_id
+        // and holds the sales-side POs received from customers, so summing it
+        // here counted sales as purchases. It also has neither `order_date`
+        // nor `net_amount`/`total_amount` (only po_date/subtotal/vat_amount/
+        // grand_total), which made this endpoint fail with a 1054 on every
+        // call. Supplier bills are the purchases figure.
         $totalPurchases = 0.0;
-        if (Schema::hasTable('purchase_orders')) {
-            $q = DB::table('purchase_orders')->whereNotIn('status', ['cancelled', 'draft']);
-            $this->dateFilter($q, 'order_date', $startDate, $endDate);
-            $totalPurchases += (float) $q->sum(DB::raw('COALESCE(net_amount, total_amount, 0)'));
-        }
         if (Schema::hasTable('supplier_bills_v2')) {
             $q = DB::table('supplier_bills_v2')->whereNotIn('status', ['cancelled', 'draft']);
             $this->dateFilter($q, 'bill_date', $startDate, $endDate);
@@ -164,7 +165,7 @@ class DashboardController extends BaseController
             ->limit($limit)
             ->get([
                 'supplier_bills_v2.id',
-                'supplier_bills_v2.bill_number',
+                'supplier_bills_v2.bill_no as bill_number',
                 'supplier_bills_v2.bill_date',
                 'supplier_bills_v2.grand_total as amount',
                 'supplier_bills_v2.status',
