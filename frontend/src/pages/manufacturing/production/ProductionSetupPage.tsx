@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { Plus, Pencil, Trash2, Settings2 } from "lucide-react";
+import MasterImportCard from "./MasterImportCard";
 
 interface Opt { id: string; label: string }
 
@@ -208,6 +209,7 @@ const ProductionSetupPage = () => {
           <TabsTrigger value="sections">সেকশন</TabsTrigger>
           <TabsTrigger value="shifts">শিফট</TabsTrigger>
           <TabsTrigger value="incharges">শিফট ইনচার্জ</TabsTrigger>
+          <TabsTrigger value="import">CSV ইমপোর্ট</TabsTrigger>
         </TabsList>
 
         {/* Machines */}
@@ -409,6 +411,11 @@ const ProductionSetupPage = () => {
               </TableBody>
             </Table>
           </CardContent></Card>
+        </TabsContent>
+
+        {/* Bulk master-data import */}
+        <TabsContent value="import">
+          <MasterImportCard onImported={reload} />
         </TabsContent>
       </Tabs>
 

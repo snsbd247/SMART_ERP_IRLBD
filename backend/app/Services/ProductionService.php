@@ -8,10 +8,12 @@ use App\Models\ProdConsumption;
 use App\Models\ProdCycleTime;
 use App\Models\ProdEntry;
 use App\Models\ProdEntryLine;
+use App\Models\ProdFloorAllocation;
 use App\Models\ProdMould;
 use App\Models\ProdReceipt;
 use App\Models\ProdReceiptLine;
 use App\Models\ProdRouteStage;
+use App\Models\ProdShiftIncharge;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -71,10 +73,92 @@ class ProductionService
         return [(float) $ct->cycle_seconds, $cavity, $ppm];
     }
 
+    // ───────────────────── scoping & floor stock ─────────────────
+
+    /**
+     * A user mapped as a shift in-charge may only file for the sections/shifts
+     * mapped to them. A user with no mapping at all (admin, manager) is not
+     * restricted, so the existing roles keep working unchanged.
+     */
+    public function assertInchargeOf(?string $userId, ?string $sectionId, ?string $shiftId): void
+    {
+        if (! $userId) {
+            return;
+        }
+
+        $mapped = ProdShiftIncharge::where('user_id', $userId)->where('is_active', true)->get();
+        if ($mapped->isEmpty()) {
+            return;
+        }
+
+        $ok = $mapped->contains(
+            fn ($m) => (! $sectionId || $m->section_id === $sectionId)
+                && (! $shiftId || $m->shift_id === $shiftId)
+        );
+
+        if (! $ok) {
+            throw new \RuntimeException('You are not the in-charge of this section/shift.');
+        }
+    }
+
+    /** Printing-receive lines of a product that still hold un-consumed floor stock, oldest first. */
+    private function floorLines(string $productId)
+    {
+        return ProdReceiptLine::query()
+            ->where('prod_receipt_lines.product_id', $productId)
+            ->whereHas('receipt', fn ($q) => $q->where('receipt_type', 'printing')->where('status', 'approved'))
+            ->join('prod_receipts', 'prod_receipts.id', '=', 'prod_receipt_lines.receipt_id')
+            ->select('prod_receipt_lines.*')
+            // withSum must come after the select: a later select() would drop it.
+            ->withSum('allocations as allocated', 'quantity')
+            ->orderBy('prod_receipts.receipt_date')
+            ->orderBy('prod_receipts.receipt_no')
+            ->get()
+            ->filter(fn ($l) => (float) $l->qty_received - (float) $l->allocated > 0.0001)
+            ->values();
+    }
+
+    /** Pieces of a product the printing floor still holds. */
+    public function floorBalance(string $productId): float
+    {
+        return (float) $this->floorLines($productId)
+            ->sum(fn ($l) => (float) $l->qty_received - (float) $l->allocated);
+    }
+
+    /** Draw `$qty` pieces off the printing floor, FIFO, and record where they came from. */
+    private function allocateFloor(ProdEntryLine $entryLine, string $productId, float $qty): void
+    {
+        $lines = $this->floorLines($productId);
+        $available = (float) $lines->sum(fn ($l) => (float) $l->qty_received - (float) $l->allocated);
+
+        if ($qty > $available + 0.0001) {
+            throw new \RuntimeException(
+                "Only {$available} pieces were handed over to printing for this product; {$qty} cannot be entered."
+            );
+        }
+
+        $left = $qty;
+        foreach ($lines as $l) {
+            if ($left <= 0.0001) {
+                break;
+            }
+            $free = (float) $l->qty_received - (float) $l->allocated;
+            $take = min($free, $left);
+            ProdFloorAllocation::create([
+                'entry_line_id' => $entryLine->id,
+                'receipt_line_id' => $l->id,
+                'quantity' => round($take, 3),
+            ]);
+            $left -= $take;
+        }
+    }
+
     // ───────────────────── shift production entry ────────────────
 
     public function createEntry(array $data, ?string $userId): ProdEntry
     {
+        $this->assertInchargeOf($userId, $data['section_id'] ?? null, $data['shift_id'] ?? null);
+
         return DB::transaction(function () use ($data, $userId) {
             $entry = ProdEntry::create([
                 'entry_no' => $this->nextNumber('prod_entries', 'entry_no', 'PE'),
@@ -100,6 +184,12 @@ class ProductionService
             throw new \RuntimeException('Only a draft entry can be edited.');
         }
 
+        $this->assertInchargeOf(
+            $entry->created_by,
+            $data['section_id'] ?? $entry->section_id,
+            $data['shift_id'] ?? $entry->shift_id
+        );
+
         return DB::transaction(function () use ($entry, $data) {
             $entry->update(array_filter([
                 'entry_date' => $data['entry_date'] ?? null,
@@ -109,6 +199,7 @@ class ProductionService
             ], fn ($v) => $v !== null));
 
             if (isset($data['lines'])) {
+                ProdFloorAllocation::whereIn('entry_line_id', $entry->lines()->pluck('id'))->delete();
                 $entry->lines()->delete();
                 $this->syncEntryLines($entry, $data['lines']);
             }
@@ -141,7 +232,7 @@ class ProductionService
             $good = (float) ($l['quantity_good'] ?? 0);
             $eff = ($target && $target > 0) ? round($good / $target * 100, 2) : null;
 
-            ProdEntryLine::create([
+            $created = ProdEntryLine::create([
                 'entry_id' => $entry->id,
                 'machine_id' => $l['machine_id'],
                 'mould_id' => $l['mould_id'] ?? null,
@@ -161,6 +252,20 @@ class ProductionService
                 'is_final_stage' => (bool) ($stage?->is_final ?? false),
                 'remarks' => $l['remarks'] ?? null,
             ]);
+
+            // A printing stage can only work on pieces the printing in-charge was
+            // actually handed; draw them off the floor FIFO so the raw material of
+            // the upstream stage can be traced at the store receive.
+            if ($entry->stage_type === 'printing') {
+                $inputItem = $l['input_item_id'] ?? $stage?->input_item_id;
+                if (! $inputItem) {
+                    throw new \RuntimeException('The input product of a printing line could not be resolved.');
+                }
+                $processed = $good + (float) ($l['quantity_reject'] ?? 0);
+                if ($processed > 0) {
+                    $this->allocateFloor($created, $inputItem, $processed);
+                }
+            }
         }
     }
 
@@ -184,6 +289,8 @@ class ProductionService
         if ($handed > 0) {
             throw new \RuntimeException('This entry has already been handed over; it can no longer be cancelled.');
         }
+        // Cancelling gives any printing floor stock this entry drew on back.
+        ProdFloorAllocation::whereIn('entry_line_id', $entry->lines()->pluck('id'))->delete();
         $entry->update(['status' => 'cancelled']);
 
         return $entry->fresh();
@@ -228,6 +335,11 @@ class ProductionService
 
     public function createReceipt(array $data, ?string $userId): ProdReceipt
     {
+        // The receiving in-charge must own the section he is receiving into.
+        if (($data['receipt_type'] ?? null) === 'printing') {
+            $this->assertInchargeOf($userId, $data['to_section_id'] ?? null, $data['shift_id'] ?? null);
+        }
+
         return DB::transaction(function () use ($data, $userId) {
             $type = $data['receipt_type']; // printing | store
 
@@ -332,6 +444,45 @@ class ProductionService
      * Consume raw material for every stage of the product's route, pro rata to the
      * quantity the store actually received. Returns the total material cost.
      */
+    /**
+     * Raw material is consumed against the pieces each stage actually *processed*,
+     * not the pieces the store received: a rejected piece ate its material too.
+     * The receiving stage is uplifted by its own good/reject ratio; the upstream
+     * stages are traced through the printing floor allocations and uplifted by
+     * their own ratio. Keyed by route_stage_id, with `__self` as the fallback.
+     *
+     * @return array<string,float>
+     */
+    private function processedByStage(ProdEntryLine $entryLine, float $qty): array
+    {
+        $good = (float) $entryLine->quantity_good;
+        $reject = (float) $entryLine->quantity_reject;
+        $own = $good > 0 ? $qty * ($good + $reject) / $good : $qty;
+
+        $map = ['__self' => $own];
+        if ($entryLine->route_stage_id) {
+            $map[$entryLine->route_stage_id] = $own;
+        }
+
+        $allocs = $entryLine->allocations()->with('receiptLine.entryLine')->get();
+        $allocTotal = (float) $allocs->sum('quantity');
+
+        foreach ($allocs as $a) {
+            $src = $a->receiptLine?->entryLine;
+            if (! $src || ! $src->route_stage_id || $allocTotal <= 0) {
+                continue;
+            }
+            $sGood = (float) $src->quantity_good;
+            $sReject = (float) $src->quantity_reject;
+            $share = (float) $a->quantity / $allocTotal;
+            $up = $own * $share;
+            $up = $sGood > 0 ? $up * ($sGood + $sReject) / $sGood : $up;
+            $map[$src->route_stage_id] = ($map[$src->route_stage_id] ?? 0) + $up;
+        }
+
+        return $map;
+    }
+
     private function consumeForStoreReceipt(
         ProdReceipt $receipt,
         ProdReceiptLine $line,
@@ -339,6 +490,7 @@ class ProductionService
         float $qty
     ): float {
         $total = 0.0;
+        $processed = $this->processedByStage($entryLine, $qty);
 
         $stages = $entryLine->route_id
             ? ProdRouteStage::where('route_id', $entryLine->route_id)->orderBy('seq')->get()
@@ -359,9 +511,10 @@ class ProductionService
                 continue;
             }
             $base = (float) ($bom->base_quantity ?: 1);
+            $stageQty = $processed[$stage->id ?? '__self'] ?? $processed['__self'];
 
             foreach ($bom->items as $item) {
-                $useQty = (float) $item->quantity / $base * $qty;
+                $useQty = (float) $item->quantity / $base * $stageQty;
                 $material = ItemMaster::find($item->material_id);
                 $rate = (float) ($material->cost_price ?? 0);
                 $amount = $useQty * $rate;

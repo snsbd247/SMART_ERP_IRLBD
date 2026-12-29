@@ -31,6 +31,8 @@ const ReceivePage = ({ mode }: { mode: ReceiptType }) => {
   const [picked, setPicked] = useState<Record<string, Picked>>({});
   const [receipts, setReceipts] = useState<ProdReceipt[]>([]);
   const [sections, setSections] = useState<ProdSection[]>([]);
+  /** Sections this user is in-charge of; empty means unrestricted (admin, manager). */
+  const [mySections, setMySections] = useState<ProdSection[]>([]);
   const [shifts, setShifts] = useState<ProdShift[]>([]);
   const [warehouses, setWarehouses] = useState<Array<{ id: string; name: string }>>([]);
   const [loading, setLoading] = useState(true);
@@ -55,8 +57,13 @@ const ReceivePage = ({ mode }: { mode: ReceiptType }) => {
   useEffect(() => {
     (async () => {
       try {
-        const [sec, shf] = await Promise.all([productionApi.sections.list(), productionApi.shifts.list()]);
+        const [sec, shf, mine] = await Promise.all([
+          productionApi.sections.list(), productionApi.shifts.list(),
+          productionApi.incharges.mine().catch(() => []),
+        ]);
         setSections(sec); setShifts(shf);
+        const ids = new Set((mine as any[]).map((m) => m.section_id));
+        setMySections(ids.size ? sec.filter((x) => ids.has(x.id)) : sec);
         const wh = await dataClient.from("warehouses").select("id, name").order("name");
         setWarehouses(((wh.data || []) as any[]).map((w) => ({ id: w.id, name: w.name })));
       } catch (e) { err(e); }
@@ -157,7 +164,7 @@ const ReceivePage = ({ mode }: { mode: ReceiptType }) => {
                   <Label>যে সেকশনে যাবে</Label>
                   <Select value={head.to_section_id} onValueChange={(v) => setHead({ ...head, to_section_id: v })}>
                     <SelectTrigger><SelectValue placeholder="প্রিন্টিং সেকশন" /></SelectTrigger>
-                    <SelectContent>{sections.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
+                    <SelectContent>{mySections.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
               )}

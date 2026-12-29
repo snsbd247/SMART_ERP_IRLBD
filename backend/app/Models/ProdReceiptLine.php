@@ -14,5 +14,6 @@ class ProdReceiptLine extends Model
     public function receipt() { return $this->belongsTo(ProdReceipt::class, 'receipt_id'); }
     public function entryLine() { return $this->belongsTo(ProdEntryLine::class, 'entry_line_id'); }
     public function product() { return $this->belongsTo(ItemMaster::class, 'product_id'); }
+    public function allocations() { return $this->hasMany(ProdFloorAllocation::class, 'receipt_line_id'); }
     public function consumptions() { return $this->hasMany(ProdConsumption::class, 'receipt_line_id'); }
 }

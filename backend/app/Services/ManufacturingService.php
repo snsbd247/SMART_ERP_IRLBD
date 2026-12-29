@@ -51,38 +51,16 @@ class ManufacturingService
         });
     }
 
+    /**
+     * Closed. This flow called StockService::adjustStock(), which does not exist,
+     * so it always failed with a 500; raw material and finished goods are now
+     * booked by the production module (shift entry -> printing/store receive).
+     */
     public function completeProduction(string $id): ProductionEntry
     {
-        return DB::transaction(function () use ($id) {
-            $entry = ProductionEntry::with('materials')->findOrFail($id);
-
-            if ($entry->status === 'completed') {
-                throw new \Exception('Production already completed');
-            }
-
-            // Deduct raw materials from stock
-            foreach ($entry->materials as $mat) {
-                $this->stockService->adjustStock(
-                    $mat->material_id,
-                    -$mat->quantity,
-                    'production_consumed',
-                    $entry->id,
-                    $entry->branch_id
-                );
-            }
-
-            // Add finished product to stock
-            $this->stockService->adjustStock(
-                $entry->product_id,
-                $entry->quantity,
-                'production_output',
-                $entry->id,
-                $entry->branch_id
-            );
-
-            $entry->update(['status' => 'completed']);
-
-            return $entry->fresh();
-        });
+        throw new \RuntimeException(
+            'This production flow is closed. Please use Manufacturing > Production (shift entry, '
+            .'printing receive and store receive) instead.'
+        );
     }
 }

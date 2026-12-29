@@ -10,11 +10,14 @@ async function apiCall(url: string, options: RequestInit = {}) {
   });
   const json = await res.json().catch(() => ({ message: `HTTP ${res.status}` }));
   if (!res.ok) {
-    const validationMessages = json?.errors && typeof json.errors === "object"
+    // An array of errors is a per-row import report; the caller renders it itself.
+    const validationMessages = json?.errors && typeof json.errors === "object" && !Array.isArray(json.errors)
       ? Object.entries(json.errors).flatMap(([field, value]) =>
           Array.isArray(value) ? value.map((v) => `${field}: ${v}`) : [`${field}: ${String(value)}`])
       : [];
-    throw new Error([json.message || `HTTP ${res.status}`, ...validationMessages].filter(Boolean).join("\n"));
+    const err = new Error([json.message || `HTTP ${res.status}`, ...validationMessages].filter(Boolean).join("\n"));
+    (err as Error & { errors?: unknown }).errors = json?.errors;
+    throw err;
   }
   return json;
 }
@@ -178,6 +181,8 @@ function crud<T>(path: string) {
 
 /* ── API ───────────────────────────────────────────────────────────── */
 
+export type ImportKind = "machines" | "moulds" | "cycle-times";
+
 export const productionApi = {
   sections: crud<ProdSection>("sections"),
   shifts: crud<ProdShift>("shifts"),
@@ -233,6 +238,20 @@ export const productionApi = {
     cancel: async (id: string) => {
       const json = await apiCall(`${ROOT}/receipts/${id}/cancel`, { method: "POST" });
       return (json.data ?? json) as ProdReceipt;
+    },
+  },
+  /** CSV import of master data (machines, moulds, cycle times). */
+  imports: {
+    template: async (kind: ImportKind) => {
+      const json = await apiCall(`${ROOT}/import/${kind}/template`);
+      return ((json.data?.headers ?? []) as string[]);
+    },
+    upload: async (kind: ImportKind, rows: Record<string, string>[]) => {
+      const json = await apiCall(`${ROOT}/import/${kind}`, {
+        method: "POST",
+        body: JSON.stringify({ rows }),
+      });
+      return (json.data ?? json) as { imported: number };
     },
   },
   reports: {

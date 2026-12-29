@@ -348,6 +348,7 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\BranchScope::class, \App
                 Route::get('incharges', [\App\Http\Controllers\Production\InchargeController::class, 'index']);
                 Route::get('incharges/mine', [\App\Http\Controllers\Production\InchargeController::class, 'mine']);
                 Route::get('incharges/users', [\App\Http\Controllers\Production\InchargeController::class, 'users']);
+                Route::get('import/{kind}/template', [\App\Http\Controllers\Production\ImportController::class, 'template']);
                 Route::get('cycle-times', [\App\Http\Controllers\Production\CycleTimeController::class, 'index']);
                 Route::get('cycle-times/lookup', [\App\Http\Controllers\Production\CycleTimeController::class, 'lookup']);
                 Route::get('routes', [\App\Http\Controllers\Production\RouteController::class, 'index']);
@@ -374,6 +375,9 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\BranchScope::class, \App
                 Route::post('moulds', [\App\Http\Controllers\Production\MouldController::class, 'store']);
                 Route::post('incharges', [\App\Http\Controllers\Production\InchargeController::class, 'store']);
                 Route::post('cycle-times', [\App\Http\Controllers\Production\CycleTimeController::class, 'store']);
+                Route::post('import/machines', [\App\Http\Controllers\Production\ImportController::class, 'machines']);
+                Route::post('import/moulds', [\App\Http\Controllers\Production\ImportController::class, 'moulds']);
+                Route::post('import/cycle-times', [\App\Http\Controllers\Production\ImportController::class, 'cycleTimes']);
                 Route::post('routes', [\App\Http\Controllers\Production\RouteController::class, 'store']);
                 Route::post('entries', [\App\Http\Controllers\Production\EntryController::class, 'store']);
                 Route::post('receipts', [\App\Http\Controllers\Production\ReceiptController::class, 'store']);

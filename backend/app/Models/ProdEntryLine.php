@@ -22,6 +22,9 @@ class ProdEntryLine extends Model
     public function outputItem() { return $this->belongsTo(ItemMaster::class, 'output_item_id'); }
     public function inputItem() { return $this->belongsTo(ItemMaster::class, 'input_item_id'); }
 
+    /** Printing-floor stock this line drew down, FIFO. */
+    public function allocations() { return $this->hasMany(ProdFloorAllocation::class, 'entry_line_id'); }
+
     /** Still available to hand over to the next stage or the store. */
     protected $appends = ["pending_qty"];
     public function getPendingQtyAttribute(): float

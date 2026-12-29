@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DateInput } from "@/components/ui/date-input";
-import { DownloadCloud, BarChart3 } from "lucide-react";
+import { DownloadCloud, BarChart3, Printer } from "lucide-react";
 import { toast } from "sonner";
 
 type Row = Record<string, unknown>;
@@ -133,6 +133,40 @@ const ProductionReportsPage = () => {
     a.click();
   };
 
+  /** Print / save as PDF: the browser's own print dialog on a plain table. */
+  const printReport = () => {
+    const esc = (v: unknown) =>
+      String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const head = report.cols.map((c) => `<th>${esc(c.label)}</th>`).join("");
+    const body = rows
+      .map((r) => `<tr>${report.cols.map((c) => `<td>${esc(r[c.key])}</td>`).join("")}</tr>`)
+      .join("");
+    const period = [filters.date_from, filters.date_to].filter(Boolean).join(" — ") || "সব তারিখ";
+
+    const w = window.open("", "_blank", "width=1024,height=720");
+    if (!w) { toast.error("প্রিন্ট উইন্ডো খোলা যায়নি (পপ-আপ ব্লক?)"); return; }
+    w.document.write(`<!doctype html><html lang="bn"><head><meta charset="utf-8">
+      <title>${esc(report.label)}</title>
+      <style>
+        body{font-family:'Noto Sans Bengali','Segoe UI',sans-serif;margin:24px;color:#111}
+        h1{font-size:18px;margin:0 0 2px}
+        .meta{font-size:12px;color:#555;margin-bottom:12px}
+        table{border-collapse:collapse;width:100%;font-size:12px}
+        th,td{border:1px solid #bbb;padding:4px 6px;text-align:left}
+        th{background:#f2f2f2}
+        footer{margin-top:14px;font-size:11px;color:#666}
+        @media print{@page{margin:12mm}}
+      </style></head><body>
+      <h1>IR Limited — ${esc(report.label)}</h1>
+      <div class="meta">সময়কাল: ${esc(period)} · প্রিন্ট: ${new Date().toLocaleString("bn-BD")}</div>
+      <table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
+      <footer>Sync and Solutions IT</footer>
+      </body></html>`);
+    w.document.close();
+    w.focus();
+    w.print();
+  };
+
   return (
     <div className="space-y-4 p-4">
       <div className="flex items-center justify-between">
@@ -140,9 +174,14 @@ const ProductionReportsPage = () => {
           <BarChart3 className="h-5 w-5" />
           <h1 className="text-xl font-semibold">প্রোডাকশন রিপোর্ট</h1>
         </div>
-        <Button variant="outline" onClick={exportCsv} disabled={!rows.length}>
-          <DownloadCloud className="mr-1 h-4 w-4" /> CSV
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={exportCsv} disabled={!rows.length}>
+            <DownloadCloud className="mr-1 h-4 w-4" /> CSV
+          </Button>
+          <Button variant="outline" onClick={printReport} disabled={!rows.length}>
+            <Printer className="mr-1 h-4 w-4" /> প্রিন্ট / PDF
+          </Button>
+        </div>
       </div>
 
       <Card><CardContent className="grid grid-cols-1 gap-3 pt-4 md:grid-cols-4">

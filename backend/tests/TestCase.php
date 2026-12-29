@@ -11,7 +11,27 @@ abstract class TestCase extends BaseTestCase
 
     protected function setUp(): void
     {
+        // Hard stop BEFORE the app boots: parent::setUp() already runs
+        // RefreshDatabase, which wipes whatever database is configured. A cached
+        // config (bootstrap/cache/config.php) or a stale environment can point
+        // that at the real database, so refuse to go further unless it is sqlite.
+        $envDriver = env('DB_CONNECTION');
+        if ($envDriver !== 'sqlite') {
+            $this->fail(
+                "Tests must run on sqlite, but DB_CONNECTION is '{$envDriver}'. "
+                .'Run the suite with vendor/bin/phpunit; `php artisan test` does not apply phpunit.xml env.'
+            );
+        }
+
         parent::setUp();
+
+        $driver = config('database.default');
+        if ($driver !== 'sqlite') {
+            $this->fail(
+                "Tests must run on sqlite, but the default connection is '{$driver}'. "
+                .'Run `php artisan config:clear` and try again.'
+            );
+        }
 
         // The test database has no activated license, and the real service
         // would call the central license server. Treat the install as

@@ -120,7 +120,6 @@ const navGroups: NavGroup[] = [
     children: [
       { to: "/manufacturing/materials", label: "Raw Materials", icon: Package, permission: "manufacturing.view" },
       { to: "/manufacturing/bom", label: "Bill of Materials", icon: ClipboardList, permission: "manufacturing.view" },
-      { to: "/manufacturing/production", label: "Production", icon: Factory, permission: "manufacturing.view" },
       { to: "/manufacturing/shift-entry", label: "Shift Production Entry", icon: ClipboardList, permission: "manufacturing.view" },
       { to: "/manufacturing/printing-receive", label: "Printing Receive", icon: Package, permission: "manufacturing.view" },
       { to: "/manufacturing/store-receive", label: "Store Receive (FG)", icon: Package, permission: "manufacturing.view" },

@@ -57,11 +57,18 @@ const ShiftEntryPage = () => {
   useEffect(() => {
     (async () => {
       try {
-        const [sec, shf, mac, mld, rts] = await Promise.all([
+        const [sec, shf, mac, mld, rts, mine] = await Promise.all([
           productionApi.sections.list(), productionApi.shifts.list(),
           productionApi.machines.list(), productionApi.moulds.list(), productionApi.routes.list(),
+          productionApi.incharges.mine().catch(() => []),
         ]);
-        setSections(sec); setShifts(shf); setMachines(mac); setMoulds(mld); setRoutes(rts);
+        // A mapped shift in-charge only sees his own sections/shifts; anyone with
+        // no mapping (admin, manager) keeps the full list.
+        const mySec = new Set((mine as any[]).map((m) => m.section_id));
+        const myShf = new Set((mine as any[]).map((m) => m.shift_id));
+        setSections(mySec.size ? sec.filter((x) => mySec.has(x.id)) : sec);
+        setShifts(myShf.size ? shf.filter((x) => myShf.has(x.id)) : shf);
+        setMachines(mac); setMoulds(mld); setRoutes(rts);
       } catch (e) { err(e); }
     })();
   }, []);
