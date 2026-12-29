@@ -280,15 +280,21 @@ class DemoConfigSeeder extends Seeder
     private function seedFinancialYears(array $rows): void
     {
         foreach ($rows as $r) {
-            DB::table('financial_years')->updateOrInsert(
-                ['name' => $r['name']],
-                [
+            // Never rewrite the id of an existing row: other tables point at it (FK).
+            $values = [
+                'start_date' => $r['start_date'], 'end_date' => $r['end_date'],
+                'is_active' => !empty($r['is_active']) ? 1 : 0,
+            ];
+            $exists = DB::table('financial_years')->where('name', $r['name'])->exists();
+            if ($exists) {
+                DB::table('financial_years')->where('name', $r['name'])->update($values);
+            } else {
+                DB::table('financial_years')->insert($values + [
                     'id' => (string) Str::uuid(),
-                    'start_date' => $r['start_date'], 'end_date' => $r['end_date'],
-                    'is_active' => !empty($r['is_active']) ? 1 : 0,
+                    'name' => $r['name'],
                     'created_at' => now(),
-                ]
-            );
+                ]);
+            }
         }
     }
 

@@ -334,6 +334,77 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\BranchScope::class, \App
             Route::post('production/{id}/delete-approved', [\App\Http\Controllers\Manufacturing\ProductionController::class, 'deleteApproved']);
         });
 
+        // ─── Production (new module) ────────────────────────────
+        Route::prefix('production-module')->group(function () {
+            Route::middleware('permission:manufacturing.view')->group(function () {
+                Route::get('sections', [\App\Http\Controllers\Production\SectionController::class, 'index']);
+                Route::get('sections/{id}', [\App\Http\Controllers\Production\SectionController::class, 'show']);
+                Route::get('shifts', [\App\Http\Controllers\Production\ShiftController::class, 'index']);
+                Route::get('shifts/{id}', [\App\Http\Controllers\Production\ShiftController::class, 'show']);
+                Route::get('machines', [\App\Http\Controllers\Production\MachineController::class, 'index']);
+                Route::get('machines/{id}', [\App\Http\Controllers\Production\MachineController::class, 'show']);
+                Route::get('moulds', [\App\Http\Controllers\Production\MouldController::class, 'index']);
+                Route::get('moulds/{id}', [\App\Http\Controllers\Production\MouldController::class, 'show']);
+                Route::get('incharges', [\App\Http\Controllers\Production\InchargeController::class, 'index']);
+                Route::get('incharges/mine', [\App\Http\Controllers\Production\InchargeController::class, 'mine']);
+                Route::get('incharges/users', [\App\Http\Controllers\Production\InchargeController::class, 'users']);
+                Route::get('cycle-times', [\App\Http\Controllers\Production\CycleTimeController::class, 'index']);
+                Route::get('cycle-times/lookup', [\App\Http\Controllers\Production\CycleTimeController::class, 'lookup']);
+                Route::get('routes', [\App\Http\Controllers\Production\RouteController::class, 'index']);
+                Route::get('routes/resolve', [\App\Http\Controllers\Production\RouteController::class, 'resolve']);
+                Route::get('routes/{id}', [\App\Http\Controllers\Production\RouteController::class, 'show']);
+                Route::get('entries', [\App\Http\Controllers\Production\EntryController::class, 'index']);
+                Route::get('entries/{id}', [\App\Http\Controllers\Production\EntryController::class, 'show']);
+                Route::get('receipts/pending', [\App\Http\Controllers\Production\ReceiptController::class, 'pending']);
+                Route::get('receipts', [\App\Http\Controllers\Production\ReceiptController::class, 'index']);
+                Route::get('receipts/{id}', [\App\Http\Controllers\Production\ReceiptController::class, 'show']);
+                Route::get('reports/daily', [\App\Http\Controllers\Production\ReportController::class, 'daily']);
+                Route::get('reports/by-machine', [\App\Http\Controllers\Production\ReportController::class, 'byMachine']);
+                Route::get('reports/by-mould', [\App\Http\Controllers\Production\ReportController::class, 'byMould']);
+                Route::get('reports/by-shift', [\App\Http\Controllers\Production\ReportController::class, 'byShift']);
+                Route::get('reports/pending-balance', [\App\Http\Controllers\Production\ReportController::class, 'pendingBalance']);
+                Route::get('reports/consumption', [\App\Http\Controllers\Production\ReportController::class, 'consumption']);
+                Route::get('reports/store-receipts', [\App\Http\Controllers\Production\ReportController::class, 'storeReceipts']);
+                Route::get('reports/rejection', [\App\Http\Controllers\Production\ReportController::class, 'rejection']);
+            });
+            Route::middleware('permission:manufacturing.create')->group(function () {
+                Route::post('sections', [\App\Http\Controllers\Production\SectionController::class, 'store']);
+                Route::post('shifts', [\App\Http\Controllers\Production\ShiftController::class, 'store']);
+                Route::post('machines', [\App\Http\Controllers\Production\MachineController::class, 'store']);
+                Route::post('moulds', [\App\Http\Controllers\Production\MouldController::class, 'store']);
+                Route::post('incharges', [\App\Http\Controllers\Production\InchargeController::class, 'store']);
+                Route::post('cycle-times', [\App\Http\Controllers\Production\CycleTimeController::class, 'store']);
+                Route::post('routes', [\App\Http\Controllers\Production\RouteController::class, 'store']);
+                Route::post('entries', [\App\Http\Controllers\Production\EntryController::class, 'store']);
+                Route::post('receipts', [\App\Http\Controllers\Production\ReceiptController::class, 'store']);
+            });
+            Route::middleware('permission:manufacturing.edit')->group(function () {
+                Route::put('sections/{id}', [\App\Http\Controllers\Production\SectionController::class, 'update']);
+                Route::put('shifts/{id}', [\App\Http\Controllers\Production\ShiftController::class, 'update']);
+                Route::put('machines/{id}', [\App\Http\Controllers\Production\MachineController::class, 'update']);
+                Route::put('moulds/{id}', [\App\Http\Controllers\Production\MouldController::class, 'update']);
+                Route::put('incharges/{id}', [\App\Http\Controllers\Production\InchargeController::class, 'update']);
+                Route::put('cycle-times/{id}', [\App\Http\Controllers\Production\CycleTimeController::class, 'update']);
+                Route::put('routes/{id}', [\App\Http\Controllers\Production\RouteController::class, 'update']);
+                Route::put('entries/{id}', [\App\Http\Controllers\Production\EntryController::class, 'update']);
+                Route::post('entries/{id}/approve', [\App\Http\Controllers\Production\EntryController::class, 'approve']);
+                Route::post('entries/{id}/cancel', [\App\Http\Controllers\Production\EntryController::class, 'cancel']);
+                Route::post('receipts/{id}/approve', [\App\Http\Controllers\Production\ReceiptController::class, 'approve']);
+                Route::post('receipts/{id}/cancel', [\App\Http\Controllers\Production\ReceiptController::class, 'cancel']);
+            });
+            Route::middleware('permission:manufacturing.delete')->group(function () {
+                Route::delete('sections/{id}', [\App\Http\Controllers\Production\SectionController::class, 'destroy']);
+                Route::delete('shifts/{id}', [\App\Http\Controllers\Production\ShiftController::class, 'destroy']);
+                Route::delete('machines/{id}', [\App\Http\Controllers\Production\MachineController::class, 'destroy']);
+                Route::delete('moulds/{id}', [\App\Http\Controllers\Production\MouldController::class, 'destroy']);
+                Route::delete('incharges/{id}', [\App\Http\Controllers\Production\InchargeController::class, 'destroy']);
+                Route::delete('cycle-times/{id}', [\App\Http\Controllers\Production\CycleTimeController::class, 'destroy']);
+                Route::delete('routes/{id}', [\App\Http\Controllers\Production\RouteController::class, 'destroy']);
+                Route::delete('entries/{id}', [\App\Http\Controllers\Production\EntryController::class, 'destroy']);
+                Route::delete('receipts/{id}', [\App\Http\Controllers\Production\ReceiptController::class, 'destroy']);
+            });
+        });
+
         // ─── HRM ────────────────────────────────────────────────
         Route::middleware('permission:hrm.view')->group(function () {
             Route::get('hr-dashboard', [\App\Http\Controllers\HRM\HrDashboardController::class, 'index']);

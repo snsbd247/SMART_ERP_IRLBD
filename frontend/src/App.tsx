@@ -135,6 +135,11 @@ const BOMPage = lazyPage(() => import("./pages/manufacturing/BOMPage"));
 const ProductionPage = lazyPage(() => import("./pages/manufacturing/ProductionPage"));
 const ManufacturingReports = lazyPage(() => import("./pages/manufacturing/ManufacturingReports"));
 const RawMaterialsPage = lazyPage(() => import("./pages/manufacturing/RawMaterialsPage"));
+const ProductionSetupPage = lazyPage(() => import("./pages/manufacturing/production/ProductionSetupPage"));
+const ShiftEntryPage = lazyPage(() => import("./pages/manufacturing/production/ShiftEntryPage"));
+const PrintingReceivePage = lazyPage(() => import("./pages/manufacturing/production/PrintingReceivePage"));
+const StoreReceivePage = lazyPage(() => import("./pages/manufacturing/production/StoreReceivePage"));
+const ProductionReportsPage = lazyPage(() => import("./pages/manufacturing/production/ProductionReportsPage"));
 
 // Inventory - Stock Ledger
 const StockLedgerPage = lazyPage(() => import("./pages/inventory/StockLedgerPage"));
@@ -212,7 +217,7 @@ const App = () => (
           <ModuleProvider>
           <BrandingProvider>
           <LicenseProvider>
-          <BrowserRouter>
+          <BrowserRouter basename={import.meta.env.BASE_URL}>
             <Suspense fallback={<PageLoader />}>
             <Routes>
               <Route path="/install" element={<InstallPage />} />
@@ -314,6 +319,11 @@ const App = () => (
                 <Route path="/manufacturing/bom" element={<P perm="manufacturing.view"><BOMPage /></P>} />
                 <Route path="/manufacturing/production" element={<P perm="manufacturing.view"><ProductionPage /></P>} />
                 <Route path="/manufacturing/reports" element={<P perm="manufacturing.view"><ManufacturingReports /></P>} />
+                <Route path="/manufacturing/production-setup" element={<P perm="manufacturing.view"><ProductionSetupPage /></P>} />
+                <Route path="/manufacturing/shift-entry" element={<P perm="manufacturing.view"><ShiftEntryPage /></P>} />
+                <Route path="/manufacturing/printing-receive" element={<P perm="manufacturing.view"><PrintingReceivePage /></P>} />
+                <Route path="/manufacturing/store-receive" element={<P perm="manufacturing.view"><StoreReceivePage /></P>} />
+                <Route path="/manufacturing/production-reports" element={<P perm="manufacturing.view"><ProductionReportsPage /></P>} />
 
                 {/* ─── Bank & Cash ──────────────────────────────── */}
                 <Route path="/bank/accounts" element={<P perm="bank.view"><BankAccountsPage /></P>} />

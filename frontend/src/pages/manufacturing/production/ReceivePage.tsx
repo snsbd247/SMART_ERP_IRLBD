@@ -1,0 +1,255 @@
+import { useCallback, useEffect, useState } from "react";
+import { dataClient } from "@/integrations/data/client";
+import {
+  productionApi,
+  type ProdReceipt, type ProdSection, type ProdShift, type PendingLine,
+} from "@/lib/production-api";
+import { Card, CardContent } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DateInput } from "@/components/ui/date-input";
+import { toast } from "sonner";
+import { CheckCircle, XCircle, Trash2, PackageCheck } from "lucide-react";
+
+type ReceiptType = "printing" | "store";
+
+const today = () => new Date().toISOString().split("T")[0];
+const err = (e: unknown) => toast.error(e instanceof Error ? e.message : "কাজটি করা গেল না");
+const num = (v: unknown) => Number(v || 0);
+
+interface Picked { qty: string }
+
+const ReceivePage = ({ mode }: { mode: ReceiptType }) => {
+  const isStore = mode === "store";
+
+  const [pending, setPending] = useState<PendingLine[]>([]);
+  const [picked, setPicked] = useState<Record<string, Picked>>({});
+  const [receipts, setReceipts] = useState<ProdReceipt[]>([]);
+  const [sections, setSections] = useState<ProdSection[]>([]);
+  const [shifts, setShifts] = useState<ProdShift[]>([]);
+  const [warehouses, setWarehouses] = useState<Array<{ id: string; name: string }>>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  const [head, setHead] = useState({
+    receipt_date: today(), shift_id: "", from_section_id: "", to_section_id: "", warehouse_id: "",
+  });
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [pend, recs] = await Promise.all([
+        productionApi.receipts.pending(mode),
+        productionApi.receipts.list({ receipt_type: mode }),
+      ]);
+      setPending(pend); setReceipts(recs); setPicked({});
+    } catch (e) { err(e); }
+    setLoading(false);
+  }, [mode]);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const [sec, shf] = await Promise.all([productionApi.sections.list(), productionApi.shifts.list()]);
+        setSections(sec); setShifts(shf);
+        const wh = await dataClient.from("warehouses").select("id, name").order("name");
+        setWarehouses(((wh.data || []) as any[]).map((w) => ({ id: w.id, name: w.name })));
+      } catch (e) { err(e); }
+    })();
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const pick = (line: PendingLine, qty: string) =>
+    setPicked((p) => ({ ...p, [line.id]: { qty } }));
+
+  const pickAll = () =>
+    setPicked(Object.fromEntries(pending.map((l) => [l.id, { qty: String(num(l.pending_qty)) }])));
+
+  const save = async () => {
+    const lines = pending
+      .map((l) => ({ line: l, q: num(picked[l.id]?.qty) }))
+      .filter(({ q }) => q > 0)
+      .map(({ line, q }) => ({ entry_line_id: line.id, qty_sent: q, qty_received: q }));
+
+    if (!lines.length) { toast.error("অন্তত একটি লাইনে পরিমাণ দিন"); return; }
+    if (isStore && !head.warehouse_id) { toast.error("স্টোর/গুদাম বাছুন"); return; }
+
+    setSaving(true);
+    try {
+      await productionApi.receipts.create({
+        receipt_type: mode,
+        receipt_date: head.receipt_date,
+        shift_id: head.shift_id || null,
+        from_section_id: head.from_section_id || null,
+        to_section_id: isStore ? null : head.to_section_id || null,
+        warehouse_id: isStore ? head.warehouse_id : null,
+        lines,
+      });
+      toast.success("রিসিভ সংরক্ষিত (খসড়া) — অনুমোদন দিলে কার্যকর হবে");
+      load();
+    } catch (e) { err(e); }
+    setSaving(false);
+  };
+
+  const act = async (fn: (id: string) => Promise<unknown>, id: string, msg: string, confirmMsg?: string) => {
+    if (confirmMsg && !window.confirm(confirmMsg)) return;
+    try { await fn(id); toast.success(msg); load(); } catch (e) { err(e); }
+  };
+
+  const statusBadge = (s: string) =>
+    s === "approved" ? <Badge>অনুমোদিত</Badge>
+      : s === "cancelled" ? <Badge variant="destructive">বাতিল</Badge>
+        : <Badge variant="outline">খসড়া</Badge>;
+
+  return (
+    <div className="space-y-4 p-4">
+      <div className="flex items-center gap-2">
+        <PackageCheck className="h-5 w-5" />
+        <h1 className="text-xl font-semibold">{isStore ? "স্টোর — ফিনিশড গুডস রিসিভ" : "প্রিন্টিং — ফ্লোর থেকে রিসিভ"}</h1>
+      </div>
+
+      {isStore && (
+        <p className="rounded border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900">
+          এই রিসিভ অনুমোদন দিলে রাউটের প্রতিটি ধাপের BOM অনুযায়ী কাঁচামাল কনজিউম হবে এবং ফিনিশড গুডস স্টকে যোগ হবে।
+        </p>
+      )}
+
+      <Tabs defaultValue="new">
+        <TabsList>
+          <TabsTrigger value="new">নতুন রিসিভ</TabsTrigger>
+          <TabsTrigger value="list">রিসিভ তালিকা</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="new">
+          <Card><CardContent className="space-y-4 pt-4">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              <div><Label>তারিখ</Label><DateInput value={head.receipt_date} onChange={(v: string) => setHead({ ...head, receipt_date: v })} /></div>
+              <div>
+                <Label>শিফট</Label>
+                <Select value={head.shift_id} onValueChange={(v) => setHead({ ...head, shift_id: v })}>
+                  <SelectTrigger><SelectValue placeholder="শিফট" /></SelectTrigger>
+                  <SelectContent>{shifts.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>যে সেকশন থেকে</Label>
+                <Select value={head.from_section_id} onValueChange={(v) => setHead({ ...head, from_section_id: v })}>
+                  <SelectTrigger><SelectValue placeholder="সেকশন" /></SelectTrigger>
+                  <SelectContent>{sections.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              {isStore ? (
+                <div>
+                  <Label>স্টোর / গুদাম</Label>
+                  <Select value={head.warehouse_id} onValueChange={(v) => setHead({ ...head, warehouse_id: v })}>
+                    <SelectTrigger><SelectValue placeholder="গুদাম" /></SelectTrigger>
+                    <SelectContent>{warehouses.map((w) => <SelectItem key={w.id} value={w.id}>{w.name}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
+              ) : (
+                <div>
+                  <Label>যে সেকশনে যাবে</Label>
+                  <Select value={head.to_section_id} onValueChange={(v) => setHead({ ...head, to_section_id: v })}>
+                    <SelectTrigger><SelectValue placeholder="প্রিন্টিং সেকশন" /></SelectTrigger>
+                    <SelectContent>{sections.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between">
+              <Label>{isStore ? "স্টোরে পাঠানোর জন্য প্রস্তুত (ফাইনাল ধাপ)" : "প্রিন্টিং-এর জন্য অপেক্ষমাণ"}</Label>
+              <Button size="sm" variant="outline" onClick={pickAll} disabled={!pending.length}>সব নিন</Button>
+            </div>
+
+            <Table>
+              <TableHeader><TableRow>
+                <TableHead>এন্ট্রি নং</TableHead><TableHead>তারিখ</TableHead><TableHead>সেকশন</TableHead>
+                <TableHead>মেশিন</TableHead><TableHead>পণ্য</TableHead>
+                <TableHead className="text-right">উৎপাদন</TableHead><TableHead className="text-right">অবশিষ্ট</TableHead>
+                <TableHead className="w-32">রিসিভ পরিমাণ</TableHead>
+              </TableRow></TableHeader>
+              <TableBody>
+                {pending.map((l) => (
+                  <TableRow key={l.id}>
+                    <TableCell className="font-mono">{l.entry?.entry_no || "—"}</TableCell>
+                    <TableCell>{l.entry?.entry_date?.slice(0, 10) || "—"}</TableCell>
+                    <TableCell>{l.entry?.section?.name || "—"}</TableCell>
+                    <TableCell>{l.machine?.code || "—"}</TableCell>
+                    <TableCell>{l.output_item?.item_name || "—"}</TableCell>
+                    <TableCell className="text-right">{num(l.quantity_good).toLocaleString()}</TableCell>
+                    <TableCell className="text-right font-medium">{num(l.pending_qty).toLocaleString()}</TableCell>
+                    <TableCell>
+                      <Input type="number" min={0} max={num(l.pending_qty)}
+                        value={picked[l.id]?.qty ?? ""} onChange={(e) => pick(l, e.target.value)} />
+                    </TableCell>
+                  </TableRow>
+                ))}
+                {!pending.length && <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground">{loading ? "লোড হচ্ছে…" : "অপেক্ষমাণ কিছু নেই"}</TableCell></TableRow>}
+              </TableBody>
+            </Table>
+
+            <div className="flex justify-end">
+              <Button onClick={save} disabled={saving || !pending.length}>{saving ? "সংরক্ষণ হচ্ছে…" : "রিসিভ সংরক্ষণ"}</Button>
+            </div>
+          </CardContent></Card>
+        </TabsContent>
+
+        <TabsContent value="list">
+          <Card><CardContent className="pt-4">
+            <Table>
+              <TableHeader><TableRow>
+                <TableHead>রিসিভ নং</TableHead><TableHead>তারিখ</TableHead><TableHead>থেকে</TableHead>
+                <TableHead className="text-right">পরিমাণ</TableHead>
+                {isStore && <TableHead className="text-right">মেটেরিয়াল খরচ</TableHead>}
+                <TableHead>স্ট্যাটাস</TableHead><TableHead></TableHead>
+              </TableRow></TableHeader>
+              <TableBody>
+                {receipts.map((r) => {
+                  const qty = (r.lines || []).reduce((s, l) => s + num(l.qty_received), 0);
+                  const cost = (r.lines || []).reduce((s, l) => s + num(l.material_cost), 0);
+                  return (
+                    <TableRow key={r.id}>
+                      <TableCell className="font-mono">{r.receipt_no}</TableCell>
+                      <TableCell>{r.receipt_date?.slice(0, 10)}</TableCell>
+                      <TableCell>{r.from_section?.name || "—"}</TableCell>
+                      <TableCell className="text-right">{qty.toLocaleString()}</TableCell>
+                      {isStore && <TableCell className="text-right">{cost ? cost.toLocaleString(undefined, { minimumFractionDigits: 2 }) : "—"}</TableCell>}
+                      <TableCell>{statusBadge(r.status)}</TableCell>
+                      <TableCell className="space-x-1 text-right">
+                        {r.status === "draft" && (
+                          <>
+                            <Button size="sm" onClick={() => act(productionApi.receipts.approve, r.id, "অনুমোদিত")}>
+                              <CheckCircle className="mr-1 h-3 w-3" /> অনুমোদন
+                            </Button>
+                            <Button size="icon" variant="ghost" onClick={() => act(productionApi.receipts.remove, r.id, "মুছে ফেলা হয়েছে", "মুছে ফেলবেন?")}>
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </>
+                        )}
+                        {r.status === "approved" && (
+                          <Button size="sm" variant="outline" disabled title="অনুমোদিত রিসিভ বাতিল করা যায় না">
+                            <XCircle className="mr-1 h-3 w-3" /> বাতিল
+                          </Button>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+                {!receipts.length && <TableRow><TableCell colSpan={isStore ? 7 : 6} className="text-center text-muted-foreground">কোনো রিসিভ নেই</TableCell></TableRow>}
+              </TableBody>
+            </Table>
+          </CardContent></Card>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+};
+
+export default ReceivePage;
