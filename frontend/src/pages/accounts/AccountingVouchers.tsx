@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import AttachmentPanel from "@/components/AttachmentPanel";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
@@ -1723,6 +1724,9 @@ const AccountingVouchers = () => {
               </Table>
             </div>
           )}
+          <div className="border-t pt-4">
+            <AttachmentPanel entityType="voucher" entityId={viewVoucher?.id} />
+          </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setViewVoucher(null)}>Close</Button>
           </DialogFooter>

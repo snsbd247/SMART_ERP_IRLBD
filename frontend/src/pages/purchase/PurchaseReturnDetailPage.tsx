@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { dataClient } from "@/integrations/data/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import AttachmentPanel from "@/components/AttachmentPanel";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "sonner";
@@ -71,6 +72,12 @@ const PurchaseReturnDetailPage = () => {
           </TableBody>
         </Table>
       </CardContent></Card>
+      <Card>
+        <CardContent className="p-4">
+          <AttachmentPanel entityType="purchase_return" entityId={id} />
+        </CardContent>
+      </Card>
+
     </div>
   );
 };

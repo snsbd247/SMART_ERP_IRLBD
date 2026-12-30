@@ -14,7 +14,9 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DateInput } from "@/components/ui/date-input";
 import { toast } from "sonner";
-import { CheckCircle, XCircle, Trash2, PackageCheck } from "lucide-react";
+import { CheckCircle, XCircle, Trash2, PackageCheck, Paperclip } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import AttachmentPanel from "@/components/AttachmentPanel";
 
 type ReceiptType = "printing" | "store";
 
@@ -30,6 +32,7 @@ const ReceivePage = ({ mode }: { mode: ReceiptType }) => {
   const [pending, setPending] = useState<PendingLine[]>([]);
   const [picked, setPicked] = useState<Record<string, Picked>>({});
   const [receipts, setReceipts] = useState<ProdReceipt[]>([]);
+  const [filesFor, setFilesFor] = useState<ProdReceipt | null>(null);
   const [sections, setSections] = useState<ProdSection[]>([]);
   /** Sections this user is in-charge of; empty means unrestricted (admin, manager). */
   const [mySections, setMySections] = useState<ProdSection[]>([]);
@@ -230,6 +233,9 @@ const ReceivePage = ({ mode }: { mode: ReceiptType }) => {
                       {isStore && <TableCell className="text-right">{cost ? cost.toLocaleString(undefined, { minimumFractionDigits: 2 }) : "—"}</TableCell>}
                       <TableCell>{statusBadge(r.status)}</TableCell>
                       <TableCell className="space-x-1 text-right">
+                        <Button size="icon" variant="ghost" title="Attachments" onClick={() => setFilesFor(r)}>
+                          <Paperclip className="h-4 w-4" />
+                        </Button>
                         {r.status === "draft" && (
                           <>
                             <Button size="sm" onClick={() => act(productionApi.receipts.approve, r.id, "Approved")}>
@@ -255,6 +261,15 @@ const ReceivePage = ({ mode }: { mode: ReceiptType }) => {
           </CardContent></Card>
         </TabsContent>
       </Tabs>
+
+      <Dialog open={!!filesFor} onOpenChange={() => setFilesFor(null)}>
+        <DialogContent className="max-w-xl">
+          <DialogHeader>
+            <DialogTitle>Attachments — {filesFor?.receipt_no}</DialogTitle>
+          </DialogHeader>
+          <AttachmentPanel entityType="prod_receipt" entityId={filesFor?.id} />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

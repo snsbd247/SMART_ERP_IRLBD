@@ -7,6 +7,7 @@ import { computeCustomerPeriodOpening } from "@/lib/period-opening";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCompanySettings } from "@/hooks/useCompanySettings";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import AttachmentPanel from "@/components/AttachmentPanel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -1100,6 +1101,12 @@ const CustomerProfilePage = () => {
           </Card>
         </TabsContent>
       </Tabs>
+      <Card>
+        <CardContent className="p-4">
+          <AttachmentPanel entityType="customer" entityId={id} />
+        </CardContent>
+      </Card>
+
     </div>
   );
 };

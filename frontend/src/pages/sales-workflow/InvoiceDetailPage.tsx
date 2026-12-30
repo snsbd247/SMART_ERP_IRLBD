@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { swApi } from "@/lib/sales-workflow-api";
 import { Card } from "@/components/ui/card";
+import AttachmentPanel from "@/components/AttachmentPanel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -132,6 +133,10 @@ export default function InvoiceDetailPage() {
             {!inv.payments?.length && <TableRow><TableCell colSpan={7} className="text-center py-4 text-muted-foreground">No payments yet</TableCell></TableRow>}
           </TableBody>
         </Table>
+      </Card>
+
+      <Card className="p-4">
+        <AttachmentPanel entityType="sales_invoice_v2" entityId={id} />
       </Card>
 
       <Link to="/sales-workflow/invoices"><Button variant="outline">Back</Button></Link>

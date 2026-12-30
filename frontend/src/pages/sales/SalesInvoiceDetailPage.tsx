@@ -9,6 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { PrintLayout } from "@/components/PrintLayout";
+import AttachmentPanel from "@/components/AttachmentPanel";
 import { Separator } from "@/components/ui/separator";
 import { ArrowLeft, Printer, Receipt, Download, Building2, User, FileText, CalendarDays, Wallet, Trash2 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -614,6 +615,12 @@ const SalesInvoiceDetailPage = () => {
             Payment is due within the agreed credit terms. Late payments may be subject to additional charges.
             Goods once sold will not be taken back. All disputes are subject to local jurisdiction.
           </p>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="p-4">
+          <AttachmentPanel entityType="sales_invoice" entityId={id} />
         </CardContent>
       </Card>
 

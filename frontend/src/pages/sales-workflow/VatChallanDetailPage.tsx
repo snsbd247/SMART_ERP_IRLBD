@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { swApi } from "@/lib/sales-workflow-api";
 import { Card } from "@/components/ui/card";
+import AttachmentPanel from "@/components/AttachmentPanel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -42,6 +43,10 @@ export default function VatChallanDetailPage() {
           </TableBody>
         </Table>
       </Card>
+      <Card className="p-4">
+        <AttachmentPanel entityType="vat_challan" entityId={id} />
+      </Card>
+
       <div className="flex gap-2">
         <Link to="/sales-workflow/vat-challan"><Button variant="outline">Back</Button></Link>
       </div>
