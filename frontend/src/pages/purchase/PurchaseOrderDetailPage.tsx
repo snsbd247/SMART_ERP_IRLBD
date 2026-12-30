@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { dataClient } from "@/integrations/data/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import AttachmentPanel from "@/components/AttachmentPanel";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -194,6 +195,11 @@ const PurchaseOrderDetailPage = () => {
           </CardContent>
         </Card>
       </div>
+      <Card>
+        <CardContent className="p-4">
+          <AttachmentPanel entityType="purchase_order" entityId={id} />
+        </CardContent>
+      </Card>
     </div>
   );
 };

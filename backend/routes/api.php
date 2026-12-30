@@ -608,6 +608,16 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\BranchScope::class, \App
         Route::delete('storage/{bucket}/{path}', [\App\Http\Controllers\GenericStorageController::class, 'destroy'])->where('path', '.*');
         Route::get('storage/{bucket}/{path}',    [\App\Http\Controllers\GenericStorageController::class, 'publicUrl'])->where('path', '.*');
 
+        // ─── Attachments (scanned documents on any record) ───────────────────
+        // Files live on the private disk, so the download route below is the
+        // only way to read one; it re-checks the record's module permission.
+        Route::get('attachments/entity-types',   [\App\Http\Controllers\AttachmentController::class, 'entityTypes']);
+        Route::get('attachments/counts',         [\App\Http\Controllers\AttachmentController::class, 'counts']);
+        Route::get('attachments',                [\App\Http\Controllers\AttachmentController::class, 'index']);
+        Route::post('attachments',               [\App\Http\Controllers\AttachmentController::class, 'store']);
+        Route::get('attachments/{id}/download',  [\App\Http\Controllers\AttachmentController::class, 'download']);
+        Route::delete('attachments/{id}',        [\App\Http\Controllers\AttachmentController::class, 'destroy']);
+
 
 
 

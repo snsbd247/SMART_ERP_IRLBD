@@ -3,6 +3,7 @@ import { useNavigate, useParams, Link } from "react-router-dom";
 import { dataClient } from "@/integrations/data/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import AttachmentPanel from "@/components/AttachmentPanel";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
@@ -135,6 +136,11 @@ const GrnDetailPage = () => {
             <div className="text-lg font-semibold border-t pt-1">Grand Total: <span className="font-mono">{Number(h.grand_total).toLocaleString()}</span></div>
             {h.voucher_id && <div className="text-xs text-muted-foreground">Posted JV: <span className="font-mono">{h.voucher_id.slice(0, 8)}</span></div>}
           </div>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardContent className="p-4">
+          <AttachmentPanel entityType="grn" entityId={id} />
         </CardContent>
       </Card>
     </div>

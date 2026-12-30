@@ -8,6 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { toast } from "sonner";
 import { CheckCircle, Edit, Printer, FileText, CreditCard } from "lucide-react";
 import { postSupplierBill } from "@/lib/purchase-billing";
+import AttachmentPanel from "@/components/AttachmentPanel";
 
 const SupplierBillDetailPage = () => {
   const { id } = useParams();
@@ -113,6 +114,9 @@ const SupplierBillDetailPage = () => {
               </TableBody>
             </Table>
           )}
+        </CardContent></Card>
+        <Card><CardContent className="p-4">
+          <AttachmentPanel entityType="supplier_bill" entityId={id} />
         </CardContent></Card>
       </div>
     </div>
