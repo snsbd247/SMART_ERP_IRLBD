@@ -59,6 +59,62 @@ class GenericTableController extends BaseController
         // Salary and bank data: HR/payroll staff, or the employee's own rows (see OWN_ROW_TABLES).
         'payroll' => ['read' => ['payroll.view', 'hrm.view'], 'write' => ['payroll.create', 'payroll.edit'], 'delete' => ['payroll.delete']],
         'salary_structures' => ['read' => ['payroll.view', 'hrm.view', 'employees.view'], 'write' => ['payroll.create', 'payroll.edit', 'hrm.edit', 'employees.edit'], 'delete' => ['payroll.delete', 'hrm.delete']],
+        // Fixed asset register: accounts owns it, stores and maintenance read it.
+        // Maintenance and breakdown log: engineering keeps it, stores can read.
+        'maintenance_schedules' => ['read' => ['inventory.view'], 'write' => ['inventory.create', 'inventory.edit'], 'delete' => ['inventory.delete']],
+        'maintenance_logs' => ['read' => ['inventory.view'], 'write' => ['inventory.create', 'inventory.edit'], 'delete' => ['inventory.delete']],
+        'maintenance_parts' => ['read' => ['inventory.view'], 'write' => ['inventory.create', 'inventory.edit'], 'delete' => ['inventory.delete']],
+        // Expense claims and petty cash: accounts owns them, HR can read.
+        'expense_claims' => ['read' => ['accounts.view', 'hrm.view'], 'write' => ['accounts.create', 'accounts.edit'], 'delete' => ['accounts.delete']],
+        'expense_claim_items' => ['read' => ['accounts.view', 'hrm.view'], 'write' => ['accounts.create', 'accounts.edit'], 'delete' => ['accounts.delete']],
+        'petty_cash_funds' => ['read' => ['accounts.view'], 'write' => ['accounts.create', 'accounts.edit'], 'delete' => ['accounts.delete']],
+        'petty_cash_transactions' => ['read' => ['accounts.view'], 'write' => ['accounts.create', 'accounts.edit'], 'delete' => ['accounts.delete']],
+        // Proof of delivery: sales owns it, stores and accounts can read.
+        'delivery_proofs' => ['read' => ['sales.view', 'inventory.view'], 'write' => ['sales.create', 'sales.edit'], 'delete' => ['sales.delete']],
+        'delivery_proof_items' => ['read' => ['sales.view', 'inventory.view'], 'write' => ['sales.create', 'sales.edit'], 'delete' => ['sales.delete']],
+        'customer_complaints' => [
+            'read' => ['sales.view', 'customers.view'],
+            'write' => ['sales.create', 'sales.edit'],
+            'delete' => ['sales.delete'],
+        ],
+        'complaint_followups' => [
+            'read' => ['sales.view', 'customers.view'],
+            'write' => ['sales.create', 'sales.edit'],
+            'delete' => ['sales.delete'],
+        ],
+        'notices' => [
+            'read' => ['settings.view', 'hrm.view'],
+            'write' => ['settings.create', 'settings.edit'],
+            'delete' => ['settings.delete'],
+        ],
+        'notice_acknowledgements' => [
+            'read' => ['settings.view', 'hrm.view'],
+            'write' => ['settings.create', 'settings.edit'],
+            'delete' => ['settings.delete'],
+        ],
+        'office_notes' => [
+            'read' => ['settings.view', 'hrm.view'],
+            'write' => ['settings.create', 'settings.edit'],
+            'delete' => ['settings.delete'],
+        ],
+        'asset_categories' => ['read' => ['inventory.view', 'accounts.view'], 'write' => ['accounts.create', 'accounts.edit'], 'delete' => ['accounts.delete']],
+        'fixed_assets' => ['read' => ['inventory.view', 'accounts.view'], 'write' => ['accounts.create', 'accounts.edit'], 'delete' => ['accounts.delete']],
+        'asset_movements' => ['read' => ['inventory.view', 'accounts.view'], 'write' => ['accounts.create', 'accounts.edit'], 'delete' => ['accounts.delete']],
+        'asset_depreciation_entries' => ['read' => ['accounts.view'], 'write' => ['accounts.create', 'accounts.edit'], 'delete' => ['accounts.delete']],
+        // Quality control records: QC desk keeps them, everyone in stores can read.
+        'qc_parameters' => ['read' => ['inventory.view'], 'write' => ['inventory.create', 'inventory.edit'], 'delete' => ['inventory.delete']],
+        'qc_inspections' => ['read' => ['inventory.view'], 'write' => ['inventory.create', 'inventory.edit'], 'delete' => ['inventory.delete']],
+        'qc_inspection_params' => ['read' => ['inventory.view'], 'write' => ['inventory.create', 'inventory.edit'], 'delete' => ['inventory.delete']],
+        // Store requisition & issue slip: store/inventory staff.
+        'store_requisitions' => ['read' => ['inventory.view'], 'write' => ['inventory.create', 'inventory.edit'], 'delete' => ['inventory.delete']],
+        'store_requisition_items' => ['read' => ['inventory.view'], 'write' => ['inventory.create', 'inventory.edit'], 'delete' => ['inventory.delete']],
+        'store_issues' => ['read' => ['inventory.view'], 'write' => ['inventory.create', 'inventory.edit'], 'delete' => ['inventory.delete']],
+        'store_issue_items' => ['read' => ['inventory.view'], 'write' => ['inventory.create', 'inventory.edit'], 'delete' => ['inventory.delete']],
+        // Gate pass & security register: inventory/store staff keep the gate register.
+        'gate_passes' => ['read' => ['inventory.view'], 'write' => ['inventory.create', 'inventory.edit'], 'delete' => ['inventory.delete']],
+        'gate_pass_items' => ['read' => ['inventory.view'], 'write' => ['inventory.create', 'inventory.edit'], 'delete' => ['inventory.delete']],
+        'visitor_logs' => ['read' => ['inventory.view', 'hrm.view'], 'write' => ['inventory.create', 'inventory.edit', 'hrm.edit'], 'delete' => ['inventory.delete']],
+        'vehicle_logs' => ['read' => ['inventory.view'], 'write' => ['inventory.create', 'inventory.edit'], 'delete' => ['inventory.delete']],
         'employee_bank_info' => ['read' => ['hrm.view', 'employees.view', 'payroll.view'], 'write' => ['hrm.create', 'hrm.edit', 'employees.create', 'employees.edit'], 'delete' => ['hrm.delete', 'employees.delete']],
     ];
 

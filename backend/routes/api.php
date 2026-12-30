@@ -33,6 +33,10 @@ Route::post('v1/public/employee-registration', [\App\Http\Controllers\PublicEmpl
 // Public Money Receipt verification (used by /verify/money-receipt/{code} SPA route + QR)
 Route::get('v1/public/money-receipt-verify/{code}', [\App\Http\Controllers\MoneyReceiptVerifyController::class, 'show']);
 
+// Public document verification behind the QR printed on gate passes,
+// delivery challans and store issue slips (SPA route /verify/doc/{type}/{no}).
+Route::get('v1/public/doc-verify/{type}/{number}', [\App\Http\Controllers\DocumentVerifyController::class, 'show']);
+
 // Public employee verification (used by /verify/{code} SPA route + QR)
 Route::get('v1/public/employee-verify/{code}', function (string $code) {
     $emp = \App\Models\Employee::where('employee_code', $code)->first();
@@ -632,6 +636,69 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\BranchScope::class, \App
         Route::get('approvals/signature/{userId?}', [\App\Http\Controllers\ApprovalController::class, 'showSignature']);
         Route::post('approvals/{type}/{id}/approve', [\App\Http\Controllers\ApprovalController::class, 'approve']);
         Route::post('approvals/{type}/{id}/reject',  [\App\Http\Controllers\ApprovalController::class, 'reject']);
+
+        // ───────── Gate pass & security register (paperless gate) ─────────
+        Route::post('gate-passes',                 [\App\Http\Controllers\Security\GatePassController::class, 'store']);
+        Route::get('gate-passes/{id}',             [\App\Http\Controllers\Security\GatePassController::class, 'show']);
+        Route::post('gate-passes/{id}/gate-out',   [\App\Http\Controllers\Security\GatePassController::class, 'gateOut']);
+        Route::post('gate-passes/{id}/gate-in',    [\App\Http\Controllers\Security\GatePassController::class, 'gateIn']);
+        Route::post('visitor-logs/in',             [\App\Http\Controllers\Security\GatePassController::class, 'visitorIn']);
+        Route::post('visitor-logs/{id}/out',       [\App\Http\Controllers\Security\GatePassController::class, 'visitorOut']);
+        Route::post('vehicle-logs/in',             [\App\Http\Controllers\Security\GatePassController::class, 'vehicleIn']);
+        Route::post('vehicle-logs/{id}/out',       [\App\Http\Controllers\Security\GatePassController::class, 'vehicleOut']);
+
+        // ───────── Store requisition & issue slip (paperless store) ─────────
+        Route::post('store-requisitions',            [\App\Http\Controllers\Store\StoreRequisitionController::class, 'store']);
+        Route::get('store-requisitions/{id}',        [\App\Http\Controllers\Store\StoreRequisitionController::class, 'show']);
+        Route::post('store-requisitions/{id}/issue', [\App\Http\Controllers\Store\StoreRequisitionController::class, 'issue']);
+        Route::get('store-issues/{id}',              [\App\Http\Controllers\Store\StoreRequisitionController::class, 'showIssue']);
+
+    // Quality control: inspections with their measured parameters.
+    Route::get('qc-parameters',       [\App\Http\Controllers\Quality\QcInspectionController::class, 'parameters']);
+    Route::post('qc-inspections',     [\App\Http\Controllers\Quality\QcInspectionController::class, 'store']);
+    Route::get('qc-inspections/{id}', [\App\Http\Controllers\Quality\QcInspectionController::class, 'show']);
+
+    // Fixed asset register: the actions that must not run from the browser.
+    Route::get('fixed-assets/summary',      [\App\Http\Controllers\Asset\FixedAssetController::class, 'summary']);
+    Route::get('fixed-assets/{id}',         [\App\Http\Controllers\Asset\FixedAssetController::class, 'show']);
+    Route::post('fixed-assets/{id}/transfer', [\App\Http\Controllers\Asset\FixedAssetController::class, 'transfer']);
+    Route::post('fixed-assets/{id}/dispose',  [\App\Http\Controllers\Asset\FixedAssetController::class, 'dispose']);
+    Route::post('asset-depreciation/run',   [\App\Http\Controllers\Asset\FixedAssetController::class, 'runDepreciation']);
+
+    // Maintenance and breakdown log: reporting, the job itself and sign-off.
+    Route::get('maintenance-schedules/due',      [\App\Http\Controllers\Maintenance\MaintenanceLogController::class, 'dueSchedules']);
+    Route::post('maintenance-logs',              [\App\Http\Controllers\Maintenance\MaintenanceLogController::class, 'store']);
+    Route::get('maintenance-logs/{id}',          [\App\Http\Controllers\Maintenance\MaintenanceLogController::class, 'show']);
+    Route::post('maintenance-logs/{id}/start',   [\App\Http\Controllers\Maintenance\MaintenanceLogController::class, 'start']);
+    Route::post('maintenance-logs/{id}/complete',[\App\Http\Controllers\Maintenance\MaintenanceLogController::class, 'complete']);
+
+    // Expense claims and petty cash: filing, paying out and the cash box balance.
+    Route::get('petty-cash/summary',        [\App\Http\Controllers\Expense\ExpenseClaimController::class, 'pettyCashSummary']);
+    Route::post('petty-cash/entries',       [\App\Http\Controllers\Expense\ExpenseClaimController::class, 'pettyCashEntry']);
+    Route::post('expense-claims',           [\App\Http\Controllers\Expense\ExpenseClaimController::class, 'store']);
+    Route::get('expense-claims/{id}',       [\App\Http\Controllers\Expense\ExpenseClaimController::class, 'show']);
+    Route::post('expense-claims/{id}/pay',  [\App\Http\Controllers\Expense\ExpenseClaimController::class, 'pay']);
+
+    // Proof of delivery: the signed receipt that comes back from the customer.
+    Route::get('delivery-proofs/pending-challans', [\App\Http\Controllers\Delivery\DeliveryProofController::class, 'pendingChallans']);
+    Route::post('delivery-proofs',                 [\App\Http\Controllers\Delivery\DeliveryProofController::class, 'store']);
+    Route::get('delivery-proofs/{id}',             [\App\Http\Controllers\Delivery\DeliveryProofController::class, 'show']);
+
+    // Notice board and office notes: the circulars and the internal memos.
+    Route::get('notices/board',             [\App\Http\Controllers\Office\NoticeController::class, 'board']);
+    Route::post('notices',                  [\App\Http\Controllers\Office\NoticeController::class, 'store']);
+    Route::get('notices/{id}',              [\App\Http\Controllers\Office\NoticeController::class, 'show']);
+    Route::post('notices/{id}/status',      [\App\Http\Controllers\Office\NoticeController::class, 'setStatus']);
+    Route::post('notices/{id}/acknowledge', [\App\Http\Controllers\Office\NoticeController::class, 'acknowledge']);
+    Route::post('office-notes',             [\App\Http\Controllers\Office\NoticeController::class, 'storeNote']);
+    Route::get('office-notes/{id}',         [\App\Http\Controllers\Office\NoticeController::class, 'showNote']);
+
+    // Customer complaints: the call log, the follow-ups and the corrective action.
+    Route::get('complaints/summary',           [\App\Http\Controllers\CRM\ComplaintController::class, 'summary']);
+    Route::post('complaints',                  [\App\Http\Controllers\CRM\ComplaintController::class, 'store']);
+    Route::get('complaints/{id}',              [\App\Http\Controllers\CRM\ComplaintController::class, 'show']);
+    Route::post('complaints/{id}/followups',   [\App\Http\Controllers\CRM\ComplaintController::class, 'addFollowUp']);
+    Route::post('complaints/{id}/resolve',     [\App\Http\Controllers\CRM\ComplaintController::class, 'resolve']);
 
 
 

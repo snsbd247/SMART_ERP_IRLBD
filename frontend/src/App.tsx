@@ -39,6 +39,19 @@ const ChartOfAccounts = lazyPage(() => import("./pages/accounts/ChartOfAccounts"
 const AccountingVouchers = lazyPage(() => import("./pages/accounts/AccountingVouchers"));
 const MoneyReceiptsPage = lazyPage(() => import("./pages/accounts/MoneyReceiptsPage"));
 const ApprovalsPage = lazyPage(() => import("./pages/approvals/ApprovalsPage"));
+const GatePassPage = lazyPage(() => import("./pages/security/GatePassPage"));
+const StoreRequisitionPage = lazyPage(() => import("./pages/store/StoreRequisitionPage"));
+const BarcodeLabelsPage = lazyPage(() => import("./pages/inventory/BarcodeLabelsPage"));
+const QcInspectionPage = lazyPage(() => import("./pages/quality/QcInspectionPage"));
+const FixedAssetsPage = lazyPage(() => import("./pages/assets/FixedAssetsPage"));
+const MaintenanceLogPage = lazyPage(() => import("./pages/maintenance/MaintenanceLogPage"));
+const ExpenseClaimPage = lazyPage(() => import("./pages/expense/ExpenseClaimPage"));
+const DeliveryProofPage = lazyPage(() => import("./pages/delivery/DeliveryProofPage"));
+const NoticeBoardPage = lazyPage(() => import("./pages/office/NoticeBoardPage"));
+const ComplaintPage = lazyPage(() => import("./pages/crm/ComplaintPage"));
+const DocumentVerifyPage = lazyPage(() => import("./pages/public/DocumentVerifyPage"));
+const VisitorLogPage = lazyPage(() => import("./pages/security/VisitorLogPage"));
+const VehicleLogPage = lazyPage(() => import("./pages/security/VehicleLogPage"));
 const BulkVoucherEntryPage = lazyPage(() => import("./pages/accounts/BulkVoucherEntryPage"));
 const DeletedVouchersPage = lazyPage(() => import("./pages/accounts/DeletedVouchersPage"));
 const AccountingAuditLogPage = lazyPage(() => import("./pages/accounts/AccountingAuditLogPage"));
@@ -229,6 +242,7 @@ const App = () => (
               <Route path="/employee/verify/:code" element={<EmployeeVerifyPage />} />
               <Route path="/verify/:code" element={<EmployeeVerifyPage />} />
               <Route path="/verify/money-receipt/:code" element={<MoneyReceiptVerifyPage />} />
+              <Route path="/verify/doc/:type/:number" element={<DocumentVerifyPage />} />
               <Route path="/license-verification" element={<LicenseVerificationPage />} />
 
 
@@ -245,6 +259,18 @@ const App = () => (
                 <Route path="/accounts/chart" element={<P perm="accounts.view"><ChartOfAccounts /></P>} />
                 <Route path="/accounts/vouchers" element={<AccountingVouchers />} />
                 <Route path="/approvals" element={<ApprovalsPage />} />
+                <Route path="/security/gate-pass" element={<P perm="inventory.view"><GatePassPage /></P>} />
+                <Route path="/security/visitors" element={<P perm="inventory.view"><VisitorLogPage /></P>} />
+                <Route path="/security/vehicles" element={<P perm="inventory.view"><VehicleLogPage /></P>} />
+                <Route path="/store/requisitions" element={<P perm="inventory.view"><StoreRequisitionPage /></P>} />
+                <Route path="/inventory/barcode-labels" element={<P perm="inventory.view"><BarcodeLabelsPage /></P>} />
+                <Route path="/quality/inspections" element={<P perm="inventory.view"><QcInspectionPage /></P>} />
+                <Route path="/assets/register" element={<P perm="inventory.view"><FixedAssetsPage /></P>} />
+              <Route path="/maintenance/logs" element={<P perm="inventory.view"><MaintenanceLogPage /></P>} />
+              <Route path="/expense/claims" element={<P perm="accounts.view"><ExpenseClaimPage /></P>} />
+              <Route path="/sales/delivery-proofs" element={<P perm="sales.view"><DeliveryProofPage /></P>} />
+              <Route path="/office/notices" element={<NoticeBoardPage />} />
+              <Route path="/crm/complaints" element={<P perm="sales.view"><ComplaintPage /></P>} />
                 <Route path="/accounts/money-receipts" element={<MoneyReceiptsPage />} />
                 <Route path="/accounts/vouchers/bulk-entry" element={<BulkVoucherEntryPage />} />
                 <Route path="/accounts/vouchers/trash" element={<DeletedVouchersPage />} />

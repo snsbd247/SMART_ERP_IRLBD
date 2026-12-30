@@ -187,6 +187,105 @@ class ApprovalTest extends TestCase
         $this->getJson('/api/v1/approvals/me')->assertOk()->assertJsonPath('data.has_pin', true);
     }
 
+    private function makeRequisition(float $amount = 1000, string $status = 'submitted'): string
+    {
+        return $this->makeRow('purchase_requisitions', [
+            'pr_no' => 'PR-' . Str::random(5),
+            'pr_date' => '2026-02-01',
+            'estimated_total' => $amount,
+            'status' => $status,
+            'current_step' => 0,
+            'current_approver_id' => null,
+            'branch_id' => null,
+            'purchase_type_id' => null,
+        ]);
+    }
+
+    public function test_a_requisition_is_approved_in_one_step_without_a_matrix(): void
+    {
+        $this->actAsSuperAdmin();
+        $id = $this->makeRequisition();
+
+        $this->postJson("/api/v1/approvals/purchase_requisition/$id/approve")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'approved');
+
+        $this->assertDatabaseHas('purchase_audit_log', [
+            'document_id' => $id,
+            'document_type' => 'PR',
+            'action' => 'APPROVED',
+        ]);
+        $this->assertDatabaseHas('approval_log', ['entity_id' => $id, 'action' => 'approve']);
+    }
+
+    public function test_a_matrix_holds_a_requisition_until_the_last_step(): void
+    {
+        $user = $this->actAsSuperAdmin();
+        $second = new User();
+        $second->id = (string) Str::uuid();
+        $second->username = 'second_' . Str::random(5);
+        $second->name = 'Second Approver';
+        $second->email = 'second@test.local';
+        $second->password = bcrypt('secret');
+        $second->employee_id = null;
+        $second->save();
+
+        foreach ([1 => $user->id, 2 => $second->id] as $step => $approver) {
+            $this->makeRow('purchase_approval_matrix', [
+                'document_type' => 'PR',
+                'purchase_type_id' => null,
+                'branch_id' => null,
+                'min_amount' => 0,
+                'max_amount' => null,
+                'step_order' => $step,
+                'approver_role' => null,
+                'approver_user_id' => $approver,
+                'is_active' => 1,
+            ]);
+        }
+
+        $id = $this->makeRequisition(5000);
+
+        // Step 1 clears but the document stays pending for the next approver.
+        $this->postJson("/api/v1/approvals/purchase_requisition/$id/approve")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'submitted');
+
+        $row = DB::table('purchase_requisitions')->where('id', $id)->first();
+        $this->assertSame('submitted', $row->status);
+        $this->assertSame(1, (int) $row->current_step);
+        $this->assertSame($second->id, $row->current_approver_id);
+
+        // Step 2 is the last one, so the document is finally approved.
+        $this->postJson("/api/v1/approvals/purchase_requisition/$id/approve")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'approved');
+
+        $this->assertSame('approved', DB::table('purchase_requisitions')->where('id', $id)->value('status'));
+        $this->assertDatabaseHas('purchase_audit_log', ['document_id' => $id, 'action' => 'APPROVED_STEP_1']);
+    }
+
+    public function test_a_purchase_order_is_cancelled_when_rejected(): void
+    {
+        $this->actAsSuperAdmin();
+        $id = $this->makeRow('purchase_orders_v2', [
+            'po_no' => 'PO-' . Str::random(5),
+            'po_date' => '2026-02-01',
+            'grand_total' => 2500,
+            'status' => 'pending_approval',
+            'current_step' => 0,
+            'current_approver_id' => null,
+            'branch_id' => null,
+            'purchase_type_id' => null,
+        ]);
+
+        $this->postJson("/api/v1/approvals/purchase_order/$id/reject", ['note' => 'Price too high'])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'cancelled');
+
+        $this->assertDatabaseHas('purchase_audit_log', ['document_id' => $id, 'action' => 'CANCELLED']);
+    }
+
     public function test_a_guest_cannot_reach_the_approval_inbox(): void
     {
         app('auth')->forgetGuards();

@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { NavLink } from "@/components/NavLink";
 import { dataClient } from "@/integrations/data/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck, DoorOpen, UserCheck, Truck, ClipboardList, Barcode, FlaskConical, Building2, Wrench, Wallet, MessageSquareWarning } from "lucide-react";
 import { approvalCounts } from "@/lib/approvals-api";
 import { useModules, type ModuleKey } from "@/contexts/ModuleContext";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -14,7 +14,7 @@ import {
   ArrowLeftRight, Calendar, Activity, Menu, X, CircleDot, Truck, UserCheck,
   Briefcase, Clock, CalendarDays, DollarSign, FileCheck, BadgeCheck, User,
   Fingerprint, ScanFace, Timer, Gauge, Keyboard, Palette, MessageSquare,
-  Mail, Factory, Settings2, Github, PackageCheck, RotateCcw, Download,
+  Mail, Factory, Settings2, Github, PackageCheck, RotateCcw, Download, Megaphone,
 } from "lucide-react";
 import { useBranding } from "@/contexts/BrandingContext";
 import { Button } from "@/components/ui/button";
@@ -46,6 +46,7 @@ const navGroups: NavGroup[] = [
       { to: "/accounts/money-receipts", label: "Money Receipt", icon: Receipt, permission: "money_receipt.view" },
       { to: "/accounts/vouchers/bulk-entry", label: "Bulk Voucher Entry", icon: Layers, permission: "journal.create,payment.create,receipt.create,contra.create" },
       { to: "/accounts/treasury", label: "Treasury Information", icon: Landmark, permission: "accounts.view" },
+      { to: "/expense/claims", label: "Expense Claims & Petty Cash", icon: Wallet, permission: "accounts.view" },
       { to: "/reports/trial-balance", label: "Trial Balance", icon: FileText, permission: "accounts.view" },
       { to: "/reports/profit-loss", label: "Profit & Loss", icon: TrendingUp, permission: "accounts.view" },
       { to: "/reports/balance-sheet", label: "Balance Sheet", icon: FileText, permission: "accounts.view" },
@@ -85,6 +86,30 @@ const navGroups: NavGroup[] = [
       { to: "/reports/stock-reports", label: "Stock Reports", icon: BarChart3, permission: "inventory.view" },
       { to: "/reports/stock-by-group", label: "Stock by Group", icon: BarChart3, permission: "inventory.view" },
       { to: "/reports/low-stock", label: "Low Stock Alert", icon: CircleDot, permission: "inventory.view" },
+    ],
+  },
+  {
+    label: "Security & Gate",
+    icon: DoorOpen,
+    permission: "inventory.view",
+    requiredModules: ["inventory"],
+    children: [
+      { to: "/security/gate-pass", label: "Gate Pass", icon: DoorOpen, permission: "inventory.view" },
+      { to: "/security/visitors", label: "Visitor Register", icon: UserCheck, permission: "inventory.view" },
+      { to: "/security/vehicles", label: "Vehicle Register", icon: Truck, permission: "inventory.view" },
+    ],
+  },
+  {
+    label: "Store",
+    icon: ClipboardList,
+    permission: "inventory.view",
+    requiredModules: ["inventory"],
+    children: [
+      { to: "/store/requisitions", label: "Store Requisition", icon: ClipboardList, permission: "inventory.view" },
+      { to: "/inventory/barcode-labels", label: "Barcode Labels", icon: Barcode, permission: "inventory.view" },
+      { to: "/quality/inspections", label: "Quality Control", icon: FlaskConical, permission: "inventory.view" },
+      { to: "/assets/register", label: "Fixed Assets", icon: Building2, permission: "inventory.view" },
+        { to: "/maintenance/logs", label: "Maintenance Log", icon: Wrench, permission: "inventory.view" },
     ],
   },
   {
@@ -139,6 +164,8 @@ const navGroups: NavGroup[] = [
       { to: "/customers", label: "Customer List", icon: UserCheck, permission: "customers.view,sales.view" },
       { to: "/sales", label: "Sales Invoice", icon: Receipt, permission: "sales.view" },
       { to: "/sales/returns", label: "Sales Return", icon: ArrowLeftRight, permission: "sales.view" },
+      { to: "/sales/delivery-proofs", label: "Proof of Delivery", icon: PackageCheck, permission: "sales.view" },
+      { to: "/crm/complaints", label: "Customer Complaints", icon: MessageSquareWarning, permission: "sales.view" },
       { to: "/reports/sales", label: "Sales Report", icon: TrendingUp, permission: "sales.view" },
       { to: "/reports/accounts-receivable", label: "Accounts Receivable", icon: UserCheck, permission: "sales.view" },
       { to: "/reports/ar-aging", label: "AR Aging", icon: Clock, permission: "sales.view" },
@@ -203,6 +230,13 @@ const navGroups: NavGroup[] = [
       { to: "/portal/leave", label: "My Leave", icon: CalendarDays },
       { to: "/portal/payslips", label: "My Payslips", icon: DollarSign },
       { to: "/portal/documents", label: "My Documents", icon: FileText },
+    ],
+  },
+  {
+    label: "Office",
+    icon: Megaphone,
+    children: [
+      { to: "/office/notices", label: "Notice Board & Notes", icon: Megaphone },
     ],
   },
   {

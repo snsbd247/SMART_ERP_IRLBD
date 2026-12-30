@@ -58,6 +58,24 @@ class ApprovalController extends BaseController
             'controller' => \App\Http\Controllers\Purchase\PurchaseReturnController::class,
             'reject_controller' => null,
         ],
+        'purchase_requisition' => [
+            'label' => 'Purchase Requisition', 'table' => 'purchase_requisitions', 'pending' => ['submitted'],
+            'no' => 'pr_no', 'date' => 'pr_date', 'amount' => 'estimated_total',
+            'extra' => 'priority', 'permission' => 'purchase.edit',
+            'controller' => \App\Http\Controllers\Purchase\PurchaseDocumentApprovalController::class,
+            'approve_method' => 'approveRequisition',
+            'reject_controller' => \App\Http\Controllers\Purchase\PurchaseDocumentApprovalController::class,
+            'reject_method' => 'rejectRequisition',
+        ],
+        'purchase_order' => [
+            'label' => 'Purchase Order', 'table' => 'purchase_orders_v2', 'pending' => ['pending_approval'],
+            'no' => 'po_no', 'date' => 'po_date', 'amount' => 'grand_total',
+            'extra' => null, 'permission' => 'purchase.edit',
+            'controller' => \App\Http\Controllers\Purchase\PurchaseDocumentApprovalController::class,
+            'approve_method' => 'approveOrder',
+            'reject_controller' => \App\Http\Controllers\Purchase\PurchaseDocumentApprovalController::class,
+            'reject_method' => 'rejectOrder',
+        ],
         'stock_transfer' => [
             'label' => 'Stock Transfer', 'table' => 'stock_transfers', 'pending' => ['pending'],
             'no' => 'transfer_number', 'date' => 'transfer_date', 'amount' => 'quantity',
@@ -78,6 +96,62 @@ class ApprovalController extends BaseController
             'extra' => 'receipt_type', 'permission' => 'manufacturing.edit',
             'controller' => \App\Http\Controllers\Production\ReceiptController::class,
             'reject_controller' => null,
+        ],
+        'store_requisition' => [
+            'label' => 'Store Requisition', 'table' => 'store_requisitions', 'pending' => ['pending'],
+            'no' => 'req_no', 'date' => 'req_date', 'amount' => null,
+            'extra' => 'department', 'permission' => 'inventory.edit',
+            'controller' => \App\Http\Controllers\Store\StoreRequisitionController::class,
+            'reject_controller' => \App\Http\Controllers\Store\StoreRequisitionController::class,
+        ],
+        'gate_pass' => [
+            'label' => 'Gate Pass', 'table' => 'gate_passes', 'pending' => ['pending'],
+            'no' => 'pass_no', 'date' => 'pass_date', 'amount' => null,
+            'extra' => 'party_name', 'permission' => 'inventory.edit',
+            'controller' => \App\Http\Controllers\Security\GatePassController::class,
+            'reject_controller' => \App\Http\Controllers\Security\GatePassController::class,
+        ],
+        'qc_inspection' => [
+            'label' => 'QC Inspection', 'table' => 'qc_inspections', 'pending' => ['pending'],
+            'no' => 'inspection_no', 'date' => 'inspection_date', 'amount' => null,
+            'extra' => 'result', 'permission' => 'inventory.edit',
+            'controller' => \App\Http\Controllers\Quality\QcInspectionController::class,
+            'reject_controller' => \App\Http\Controllers\Quality\QcInspectionController::class,
+        ],
+        'maintenance_log' => [
+            'label' => 'Maintenance Job', 'table' => 'maintenance_logs', 'pending' => ['completed'],
+            'no' => 'log_no', 'date' => 'log_date', 'amount' => null,
+            'extra' => 'machine_name', 'permission' => 'inventory.edit',
+            'controller' => \App\Http\Controllers\Maintenance\MaintenanceLogController::class,
+            'reject_controller' => \App\Http\Controllers\Maintenance\MaintenanceLogController::class,
+        ],
+        'expense_claim' => [
+            'label' => 'Expense Claim', 'table' => 'expense_claims', 'pending' => ['pending'],
+            'no' => 'claim_no', 'date' => 'claim_date', 'amount' => 'payable_amount',
+            'extra' => 'employee_name', 'permission' => 'accounts.edit',
+            'controller' => \App\Http\Controllers\Expense\ExpenseClaimController::class,
+            'reject_controller' => \App\Http\Controllers\Expense\ExpenseClaimController::class,
+        ],
+        'delivery_proof' => [
+            'label' => 'Delivery Proof', 'table' => 'delivery_proofs', 'pending' => ['pending'],
+            'no' => 'pod_no', 'date' => 'delivery_date', 'amount' => null,
+            'extra' => 'customer_name', 'permission' => 'sales.edit',
+            'controller' => \App\Http\Controllers\Delivery\DeliveryProofController::class,
+            'reject_controller' => \App\Http\Controllers\Delivery\DeliveryProofController::class,
+        ],
+        'customer_complaint' => [
+            'label' => 'Customer Complaint', 'table' => 'customer_complaints', 'pending' => ['resolved'],
+            'no' => 'complaint_no', 'date' => 'complaint_date', 'amount' => 'compensation_amount',
+            'extra' => 'customer_name', 'permission' => 'sales.edit',
+            'controller' => \App\Http\Controllers\CRM\ComplaintController::class,
+            'reject_controller' => \App\Http\Controllers\CRM\ComplaintController::class,
+        ],
+        'office_note' => [
+            'label' => 'Office Note', 'table' => 'office_notes', 'pending' => ['pending'],
+            'no' => 'note_no', 'date' => 'note_date', 'amount' => null,
+            'extra' => 'subject', 'permission' => 'settings.edit',
+            'controller' => \App\Http\Controllers\Office\NoticeController::class,
+            'reject_controller' => \App\Http\Controllers\Office\NoticeController::class,
         ],
         'leave_request' => [
             'label' => 'Leave Request', 'table' => 'leave_requests', 'pending' => ['pending'],
@@ -158,6 +232,7 @@ class ApprovalController extends BaseController
             }
             $q = DB::table($m['table'])->whereIn('status', $m['pending']);
             $this->scopeBranch($q, $m['table'], $user);
+            $this->scopeApprover($q, $m['table'], $user);
             if (Schema::hasColumn($m['table'], 'deleted_at')) {
                 $q->whereNull('deleted_at');
             }
@@ -279,13 +354,19 @@ class ApprovalController extends BaseController
             'created_at' => now(),
         ]);
 
+        $message = $action === 'reject'
+            ? 'Rejected.'
+            : ($after === $before
+                ? 'Approved at your step — sent to the next approver.'
+                : 'Approved.');
+
         return $this->success([
             'entity_type' => $type,
             'entity_id' => $id,
             'action' => $action,
             'status' => $after,
             'evidence' => $evidence,
-        ], $action === 'approve' ? 'Approved.' : 'Rejected.');
+        ], $message);
     }
 
     /** Hand over to the module's own approve() so every side effect still runs. */
@@ -293,8 +374,9 @@ class ApprovalController extends BaseController
     {
         /** @var object $controller */
         $controller = app($m['controller']);
+        $method = $m['approve_method'] ?? 'approve';
 
-        return $controller->approve($request, $id);
+        return $controller->$method($request, $id);
     }
 
     private function forwardReject(Request $request, array $m, string $id)
@@ -302,8 +384,9 @@ class ApprovalController extends BaseController
         if ($m['reject_controller']) {
             /** @var object $controller */
             $controller = app($m['reject_controller']);
+            $method = $m['reject_method'] ?? 'reject';
 
-            return $controller->reject($request, $id);
+            return $controller->$method($request, $id);
         }
 
         // No module endpoint: move the status only, nothing is posted anywhere.
@@ -410,12 +493,27 @@ class ApprovalController extends BaseController
     {
         $q = DB::table($m['table'])->whereIn('status', $m['pending']);
         $this->scopeBranch($q, $m['table'], $user);
+        $this->scopeApprover($q, $m['table'], $user);
         if (Schema::hasColumn($m['table'], 'deleted_at')) {
             $q->whereNull('deleted_at');
         }
         $q->orderByDesc($m['date'])->limit(200);
 
         return $q->get()->all();
+    }
+
+    /**
+     * Where a multi-step matrix has named the next approver, only that person
+     * (and super admins) see the document in their inbox.
+     */
+    private function scopeApprover($query, string $table, $user): void
+    {
+        if (!$user || $user->isSuperAdmin() || !Schema::hasColumn($table, 'current_approver_id')) {
+            return;
+        }
+        $query->where(function ($q) use ($user) {
+            $q->whereNull('current_approver_id')->orWhere('current_approver_id', $user->id);
+        });
     }
 
     /** Non-super-admins only see their own branch, where the table has one. */
