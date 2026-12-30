@@ -136,6 +136,14 @@ echo "prev: ~/\$APP.prev-${STAMP}"
 cd ~/"\$APP"
 php artisan migrate --force
 php artisan optimize:clear >/dev/null
+# Compile the config, routes, views and event bindings once per deploy instead
+# of on every request: 483 routes and ~30 config files were being parsed afresh
+# each time. A failure here is not fatal — the app still runs uncached — so the
+# health check below stays the real gate.
+php artisan config:cache >/dev/null || echo "warn: config:cache failed, running uncached"
+php artisan route:cache  >/dev/null || echo "warn: route:cache failed, running uncached"
+php artisan view:cache   >/dev/null || echo "warn: view:cache failed, running uncached"
+php artisan event:cache  >/dev/null || true
 php artisan up >/dev/null
 rm -rf ~/"\$TMP"
 rmdir ~/deploy-tmp 2>/dev/null || true

@@ -229,6 +229,26 @@ class GenericTableController extends BaseController
         return $row;
     }
 
+    /**
+     * Column lists and table existence, resolved once per request.
+     *
+     * A single /db/* call asks for the same table layout up to five times
+     * (projection, filters, key column, timestamps), and each ask is an
+     * information_schema round trip. Memoising per request costs nothing in
+     * staleness: the process ends before a migration can change the schema.
+     */
+    private static array $colMemo = [];
+    private static array $tableMemo = [];
+
+    private function cols(string $table): array
+    {
+        return self::$colMemo[$table] ??= Schema::getColumnListing($table);
+    }
+
+    private function hasCol(string $table, string $col): bool
+    {
+        return in_array($col, $this->cols($table), true);
+    }
     private function assertTable(string $table): void
     {
         if (!preg_match('/^[a-z_][a-z0-9_]*$/', $table)) {
@@ -238,7 +258,7 @@ class GenericTableController extends BaseController
             abort(403, "Table '{$table}' is not accessible via generic API");
         }
         // Allow both base tables and views (Schema::hasTable misses views on some drivers)
-        $exists = Schema::hasTable($table) || DB::selectOne(
+        $exists = self::$tableMemo[$table] ??= Schema::hasTable($table) || (bool) DB::selectOne(
             "SELECT 1 AS x FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = ?",
             [$table]
         );
@@ -333,7 +353,7 @@ class GenericTableController extends BaseController
 
         $query = DB::table($table);
         if ($ownEmployee !== null) $query->where('employee_id', $ownEmployee);
-        $tableCols = Schema::getColumnListing($table);
+        $tableCols = $this->cols($table);
         $aliasMap = $this->aliasMap($table); // virtual => real
 
         // SELECT projection — drop relation embeds and unknown columns silently
@@ -453,7 +473,7 @@ class GenericTableController extends BaseController
 
         $inserted = [];
         $pk = $this->primaryKey($table);
-        $cols = Schema::getColumnListing($table);
+        $cols = $this->cols($table);
 
         try {
             DB::transaction(function () use ($table, $rows, $pk, $cols, &$inserted) {
@@ -489,7 +509,7 @@ class GenericTableController extends BaseController
         if (empty($filters)) abort(400, 'UPDATE requires at least one filter (f[col][eq]=...)');
         $this->assertOwnRows($ownEmployee, [$payload], false);
         $this->guardSuperAdminRole($request, $table, [$payload]);
-        $cols = Schema::getColumnListing($table);
+        $cols = $this->cols($table);
 
         $applyFilters = function ($q) use ($request, $table, $filters, $cols, $ownEmployee) {
             $this->applyWriteFilters($q, $table, $filters, $cols);
@@ -536,7 +556,7 @@ class GenericTableController extends BaseController
         // resolve aliases on conflict columns too
         $conflictCols = array_map(fn ($c) => $this->resolveCol($table, $c), $conflictCols);
 
-        $cols = Schema::getColumnListing($table);
+        $cols = $this->cols($table);
         $clean = array_map(
             fn ($r) => array_intersect_key(
                 $this->stampTimestamps($table, $this->encodeJsonValues($this->normalizeTemporalValues($this->rewriteBody($table, $r))), true),
@@ -577,7 +597,7 @@ class GenericTableController extends BaseController
         if (empty($filters)) abort(400, 'DELETE requires at least one filter');
 
         $q = DB::table($table);
-        $this->applyWriteFilters($q, $table, $filters, Schema::getColumnListing($table));
+        $this->applyWriteFilters($q, $table, $filters, $this->cols($table));
         $this->guardSuperAdminRole($request, $table, [], $q);
         $deleted = $q->delete();
         return response()->json(['deleted' => $deleted]);
@@ -587,8 +607,8 @@ class GenericTableController extends BaseController
     private function primaryKey(string $table): string
     {
         // Prefer 'id', else first column.
-        if (Schema::hasColumn($table, 'id')) return 'id';
-        return Schema::getColumnListing($table)[0] ?? 'id';
+        if ($this->hasCol($table, 'id')) return 'id';
+        return $this->cols($table)[0] ?? 'id';
     }
 
     private function isAssoc(array $a): bool
@@ -599,17 +619,17 @@ class GenericTableController extends BaseController
     private function stampTimestamps(string $table, array $row, bool $isInsert): array
     {
         $now = now();
-        if (Schema::hasColumn($table, 'updated_at') && !isset($row['updated_at'])) {
+        if ($this->hasCol($table, 'updated_at') && !isset($row['updated_at'])) {
             $row['updated_at'] = $now;
         }
-        if ($isInsert && Schema::hasColumn($table, 'created_at') && !isset($row['created_at'])) {
+        if ($isInsert && $this->hasCol($table, 'created_at') && !isset($row['created_at'])) {
             $row['created_at'] = $now;
         }
         // Auto-generate UUID for `id` primary key on INSERT when the column is
         // a CHAR(36)/VARCHAR UUID without a DB default and the frontend did
         // not supply one. Without this, MySQL fails with
         // "Field 'id' doesn't have a default value" for every UUID-PK table.
-        if ($isInsert && Schema::hasColumn($table, 'id') && !isset($row['id'])) {
+        if ($isInsert && $this->hasCol($table, 'id') && !isset($row['id'])) {
             // Detect auto-increment by querying information_schema. If the
             // `id` column is NOT auto-increment we assume it is a UUID/string
             // PK without a DB default and generate one here.

@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { NavLink } from "@/components/NavLink";
 import { dataClient } from "@/integrations/data/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { ShieldCheck, DoorOpen, UserCheck, Truck, ClipboardList, Barcode, FlaskConical, Building2, Wrench, Wallet, MessageSquareWarning } from "lucide-react";
+import { ShieldCheck, DoorOpen, Barcode, FlaskConical, Wrench, Wallet, MessageSquareWarning } from "lucide-react";
 import { approvalCounts } from "@/lib/approvals-api";
 import { useModules, type ModuleKey } from "@/contexts/ModuleContext";
 import { useIsMobile } from "@/hooks/use-mobile";
