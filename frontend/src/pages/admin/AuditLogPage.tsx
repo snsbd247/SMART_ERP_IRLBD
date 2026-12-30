@@ -1,4 +1,6 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
+import { useServerPagedRows, type ServerFilter } from "@/hooks/use-server-paged-rows";
+import { ListPagination } from "@/components/sales-workflow/ListPagination";
 import { dataClient } from "@/integrations/data/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -56,9 +58,7 @@ const ACTIONS = ["create", "edit", "delete", "approve", "reject", "login", "logo
 
 const AuditLogPage = () => {
   const { isSuperAdmin } = useAuth();
-  const [logs, setLogs] = useState<AuditLogEntry[]>([]);
   const [activities, setActivities] = useState<UserActivity[]>([]);
-  const [loading, setLoading] = useState(true);
   const [filterModule, setFilterModule] = useState("__all__");
   const [filterAction, setFilterAction] = useState("__all__");
   const [filterUser, setFilterUser] = useState("__all__");
@@ -74,18 +74,33 @@ const AuditLogPage = () => {
     setUsers((data || []) as any);
   }, []);
 
-  const fetchLogs = useCallback(async () => {
-    setLoading(true);
-    let query = dataClient.from("audit_log").select("*").order("created_at", { ascending: false }).limit(500);
-    if (filterModule !== "__all__") query = query.eq("module", filterModule);
-    if (filterAction !== "__all__") query = query.eq("action", filterAction);
-    if (filterUser !== "__all__") query = query.eq("user_id", filterUser);
-    if (filterFrom) query = query.gte("created_at", filterFrom);
-    if (filterTo) query = query.lte("created_at", filterTo + "T23:59:59");
-    const { data } = await query;
-    setLogs((data || []) as any);
-    setLoading(false);
-  }, [filterModule, filterAction, filterUser, filterFrom, filterTo]);
+  // The audit log only ever grows, so the page reads one window of it at a
+  // time. The filters below are the ones the database applies; nothing is
+  // narrowed in the browser, or a page would be filtered from an already
+  // truncated slice. Applied filters are held separately from the controls so
+  // the Filter button still decides when a new query runs.
+  const [applied, setApplied] = useState({
+    module: "__all__", action: "__all__", user: "__all__", from: "", to: "",
+  });
+
+  const logFilters = useMemo<ServerFilter[]>(() => {
+    const list: ServerFilter[] = [];
+    if (applied.module !== "__all__") list.push({ col: "module", op: "eq", val: applied.module });
+    if (applied.action !== "__all__") list.push({ col: "action", op: "eq", val: applied.action });
+    if (applied.user !== "__all__") list.push({ col: "user_id", op: "eq", val: applied.user });
+    if (applied.from) list.push({ col: "created_at", op: "gte", val: applied.from });
+    if (applied.to) list.push({ col: "created_at", op: "lte", val: applied.to + "T23:59:59" });
+    return list;
+  }, [applied]);
+
+  const {
+    paged: logs, page, setPage, pageSize, setPageSize, totalPages, total, loading,
+  } = useServerPagedRows<AuditLogEntry>({
+    table: "audit_log",
+    orderBy: [{ col: "created_at", ascending: false }],
+    filters: logFilters,
+    initialPageSize: 50,
+  });
 
   const fetchActivities = useCallback(async () => {
     let query = dataClient.from("user_activities" as any).select("*").order("created_at", { ascending: false }).limit(200);
@@ -145,17 +160,20 @@ const AuditLogPage = () => {
     }
 
     // Check for unusual delete activity
-    const { data: recentDeletes } = await dataClient
+    // Only the number matters here, so ask the database for it rather than
+    // downloading an hour of deletions to measure the array.
+    const { count: recentDeletes } = await dataClient
       .from("audit_log")
-      .select("user_name")
+      .select("id")
       .eq("action", "delete")
-      .gte("created_at", oneHourAgo);
+      .gte("created_at", oneHourAgo)
+      .count();
 
-    if (recentDeletes && recentDeletes.length >= 5) {
+    if (recentDeletes >= 5) {
       alerts.push({
         type: "mass_delete",
         severity: "high",
-        description: `${recentDeletes.length} delete operations in the last hour`,
+        description: `${recentDeletes} delete operations in the last hour`,
         details: "Unusual volume of delete operations detected",
         timestamp: new Date().toISOString(),
       });
@@ -166,13 +184,14 @@ const AuditLogPage = () => {
 
   useEffect(() => {
     fetchUsers();
-    fetchLogs();
     fetchActivities();
     detectSecurityAlerts();
   }, []);
 
   const handleFilter = () => {
-    fetchLogs();
+    setApplied({
+      module: filterModule, action: filterAction, user: filterUser, from: filterFrom, to: filterTo,
+    });
     fetchActivities();
   };
 
@@ -387,11 +406,16 @@ const AuditLogPage = () => {
                   ))}
                 </TableBody>
               </Table>
+              <ListPagination
+                page={page}
+                totalPages={totalPages}
+                total={total}
+                pageSize={pageSize}
+                onPageChange={setPage}
+                onPageSizeChange={setPageSize}
+              />
             </CardContent>
           </Card>
-          {logs.length > 0 && (
-            <p className="text-xs text-muted-foreground mt-2">Showing {logs.length} records (max 500)</p>
-          )}
         </TabsContent>
 
         <TabsContent value="activity">

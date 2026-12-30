@@ -123,6 +123,7 @@ function buildQS(params: {
   offset?: number;
   single?: boolean;
   onConflict?: string;
+  count?: boolean;
 }): string {
   const sp = new URLSearchParams();
   if (params.select) sp.set("select", params.select);
@@ -144,6 +145,7 @@ function buildQS(params: {
   for (const o of params.orders) sp.append(`order[${o.col}]`, o.asc ? "asc" : "desc");
   if (params.limit != null) sp.set("limit", String(params.limit));
   if (params.offset != null) sp.set("offset", String(params.offset));
+  if (params.count) sp.set("count", "exact");
   if (params.single) sp.set("single", "1");
   if (params.onConflict) sp.set("on_conflict", params.onConflict);
   const s = sp.toString();
@@ -268,6 +270,19 @@ class QueryBuilder<T = any> implements PromiseLike<Result<T>> {
     return this;
   }
   limit(n: number): this { this._limit = n; return this; }
+
+  /**
+   * How many rows match the filters built so far, without fetching them.
+   * Terminal, like .single(): a paged screen runs this beside its .range()
+   * query so it can show a page count. Ordering, projection and paging are
+   * all left off the request, since none of them change a count.
+   */
+  async count(): Promise<{ count: number; error: Result<T>["error"] }> {
+    const qs = buildQS({ filters: this._filters, orders: [], count: true });
+    const r = await call<{ count?: number }>("GET", `/v1/db/${this.table}${qs}`);
+    if (r.error) return { count: 0, error: r.error };
+    return { count: Number((r.data as any)?.count ?? 0), error: null };
+  }
   range(from: number, to: number): this { this._offset = from; this._limit = to - from + 1; return this; }
 
   // -- single-row

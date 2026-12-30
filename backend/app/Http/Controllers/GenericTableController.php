@@ -405,6 +405,14 @@ class GenericTableController extends BaseController
             $query->orderBy($realCol, strtolower((string) $dir) === 'desc' ? 'desc' : 'asc');
         }
 
+        // Count mode: the same table, permissions, filters and own-row scope,
+        // but only how many rows match. A paged list screen asks for this once
+        // alongside its page of rows so it can show "page 3 of 57" without
+        // pulling all 57 pages. It runs after ORDER BY is attached, which costs
+        // nothing: MySQL drops the sort from an aggregate with no GROUP BY.
+        if ($request->query("count") === "exact") {
+            return response()->json(["count" => (int) $query->count()]);
+        }
         // Hard ceiling so no request — crafted or accidental — can pull an
         // unbounded table. 20000 is the largest limit any page asks for today,
         // so no existing report loses rows.
