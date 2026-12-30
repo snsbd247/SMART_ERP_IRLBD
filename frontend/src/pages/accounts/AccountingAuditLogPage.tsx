@@ -8,6 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ScrollText, RefreshCw } from "lucide-react";
+import { ListPagination } from "@/components/sales-workflow/ListPagination";
+import { useServerPagedRows, type ServerFilter } from "@/hooks/use-server-paged-rows";
+import { useDebounced } from "@/hooks/use-debounced";
 
 import { DateInput } from "@/components/ui/date-input";
 interface Row {
@@ -32,42 +35,32 @@ const ACCOUNTING_ACTIONS = [
 ];
 
 export default function AccountingAuditLogPage() {
-  const [rows, setRows] = useState<Row[]>([]);
-  const [loading, setLoading] = useState(false);
   const [action, setAction] = useState("reject_inactive_fy");
   const [q, setQ] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const search = useDebounced(q);
 
-  const load = async () => {
-    setLoading(true);
-    try {
-      let query: any = dataClient
-        .from("audit_log" as any)
-        .select("id,user_id,user_name,module,action,record_id,details,new_data,ip_address,created_at")
-        .eq("module", "accounting")
-        .order("created_at", { ascending: false })
-        .limit(500);
-      if (action !== "all") query = query.eq("action", action);
-      if (from) query = query.gte("created_at", `${from}T00:00:00`);
-      if (to) query = query.lte("created_at", `${to}T23:59:59`);
-      const { data } = await query;
-      setRows((data || []) as any);
-    } finally {
-      setLoading(false);
-    }
-  };
+  // Action, dates and the user search are all applied by the database, and only
+  // one page is read, so the log no longer stops at the five hundredth entry.
+  const listFilters = useMemo<ServerFilter[]>(() => {
+    const list: ServerFilter[] = [{ col: "module", op: "eq", val: "accounting" }];
+    if (action !== "all") list.push({ col: "action", op: "eq", val: action });
+    if (from) list.push({ col: "created_at", op: "gte", val: `${from}T00:00:00` });
+    if (to) list.push({ col: "created_at", op: "lte", val: `${to}T23:59:59` });
+    if (search.trim()) list.push({ col: "user_name", op: "ilike", val: `%${search.trim()}%` });
+    return list;
+  }, [action, from, to, search]);
 
-  useEffect(() => { load(); /* eslint-disable-next-line */ }, [action, from, to]);
-
-  const filtered = useMemo(() => {
-    const needle = q.trim().toLowerCase();
-    if (!needle) return rows;
-    return rows.filter((r) =>
-      [r.user_name, r.details, r.record_id, r.new_data?.voucher_type, r.new_data?.financial_year_name]
-        .filter(Boolean).some((v) => String(v).toLowerCase().includes(needle))
-    );
-  }, [rows, q]);
+  const {
+    paged: filtered, page, setPage, pageSize, setPageSize, totalPages, total, loading, refresh: load,
+  } = useServerPagedRows<Row>({
+    table: "audit_log",
+    select: "id,user_id,user_name,module,action,record_id,details,new_data,ip_address,created_at",
+    orderBy: [{ col: "created_at", ascending: false }],
+    filters: listFilters,
+    initialPageSize: 50,
+  });
 
   return (
     <div className="p-4 lg:p-6 space-y-6 max-w-[1600px] mx-auto">
@@ -105,7 +98,7 @@ export default function AccountingAuditLogPage() {
             </div>
             <div className="md:col-span-1">
               <Label>Search</Label>
-              <Input placeholder="user, voucher, FY name" value={q} onChange={(e) => setQ(e.target.value)} />
+              <Input placeholder="user name" value={q} onChange={(e) => setQ(e.target.value)} />
             </div>
             <Button variant="outline" onClick={load} disabled={loading}>
               <RefreshCw className={`w-4 h-4 mr-2 ${loading ? "animate-spin" : ""}`} /> Refresh
@@ -116,7 +109,7 @@ export default function AccountingAuditLogPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Entries ({filtered.length})</CardTitle>
+          <CardTitle className="text-base">Entries ({total})</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="overflow-auto">
@@ -157,11 +150,12 @@ export default function AccountingAuditLogPage() {
                     </TableRow>
                   );
                 })}
-                {filtered.length === 0 && !loading && (
+                {total === 0 && !loading && (
                   <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">No entries</TableCell></TableRow>
                 )}
               </TableBody>
             </Table>
+            <ListPagination page={page} totalPages={totalPages} total={total} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} />
           </div>
         </CardContent>
       </Card>

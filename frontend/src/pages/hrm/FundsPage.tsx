@@ -14,6 +14,8 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { useCurrency } from "@/contexts/CurrencyContext";
 import { PiggyBank, Plus, Settings, History, Users, TrendingUp } from "lucide-react";
+import { ListPagination } from "@/components/sales-workflow/ListPagination";
+import { useServerPagedRows } from "@/hooks/use-server-paged-rows";
 
 import { DateInput } from "@/components/ui/date-input";
 interface Employee {
@@ -44,7 +46,7 @@ export default function FundsPage() {
 
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [settings, setSettings] = useState<FundSetting[]>([]);
-  const [transactions, setTransactions] = useState<FundTransaction[]>([]);
+  const [balanceRows, setBalanceRows] = useState<Pick<FundTransaction, "employee_id" | "fund_type" | "transaction_type" | "total_amount">[]>([]);
   const [tab, setTab] = useState("settings");
 
   // Dialog state
@@ -69,14 +71,25 @@ export default function FundsPage() {
     const [empRes, setRes, txRes] = await Promise.all([
       dataClient.from("employees" as any).select("id, employee_code, first_name, last_name, salary").eq("status", "active"),
       dataClient.from("employee_fund_settings" as any).select("*").order("created_at"),
-      dataClient.from("fund_transactions" as any).select("*").order("created_at", { ascending: false }).limit(200),
+      // Balances have to cover every transaction, not the page on screen, so
+      // they are read separately with only the four columns they add up.
+      dataClient.from("fund_transactions" as any).select("employee_id,fund_type,transaction_type,total_amount"),
     ]);
     if (empRes.data) setEmployees(empRes.data as any);
     if (setRes.data) setSettings(setRes.data as any);
-    if (txRes.data) setTransactions(txRes.data as any);
+    if (txRes.data) setBalanceRows(txRes.data as any);
   }, []);
 
   useEffect(() => { fetchData(); }, [fetchData]);
+
+  // The transaction list itself is read one page at a time.
+  const {
+    paged: transactions, page, setPage, pageSize, setPageSize, totalPages, total, refresh: refreshTransactions,
+  } = useServerPagedRows<FundTransaction>({
+    table: "fund_transactions",
+    orderBy: [{ col: "created_at", ascending: false }],
+    initialPageSize: 50,
+  });
 
   const getEmpName = (id: string) => {
     const e = employees.find(e => e.id === id);
@@ -87,7 +100,7 @@ export default function FundsPage() {
 
   // Calculate balance per employee per fund
   const getBalance = (empId: string, fundType: string) => {
-    return transactions
+    return balanceRows
       .filter(t => t.employee_id === empId && t.fund_type === fundType)
       .reduce((sum, t) => {
         if (t.transaction_type === "withdrawal") return sum - t.total_amount;
@@ -150,6 +163,7 @@ export default function FundsPage() {
     toast.success("Transaction recorded");
     setTxDialog(false);
     fetchData();
+    refreshTransactions();
   };
 
   const toggleActive = async (id: string, current: boolean) => {
@@ -309,7 +323,7 @@ export default function FundsPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {transactions.length === 0 ? (
+                  {total === 0 ? (
                     <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground py-8">No transactions</TableCell></TableRow>
                   ) : transactions.map(t => (
                     <TableRow key={t.id}>
@@ -329,6 +343,7 @@ export default function FundsPage() {
                   ))}
                 </TableBody>
               </Table>
+              <ListPagination page={page} totalPages={totalPages} total={total} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} />
             </CardContent>
           </Card>
         </TabsContent>

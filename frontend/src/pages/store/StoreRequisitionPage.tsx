@@ -11,6 +11,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { ClipboardList, Plus, PackageCheck, Printer, Trash2 } from "lucide-react";
+import { ListPagination } from "@/components/sales-workflow/ListPagination";
+import { useServerPagedRows, type ServerFilter } from "@/hooks/use-server-paged-rows";
 import {
   createStoreRequisition,
   getStoreRequisition,
@@ -37,10 +39,8 @@ const emptyLine = (): LineDraft => ({ item_id: "", uom: "", requested_qty: "", r
 
 const StoreRequisitionPage = () => {
   const { toast } = useToast();
-  const [rows, setRows] = useState<StoreRequisition[]>([]);
   const [items, setItems] = useState<ItemOption[]>([]);
   const [warehouses, setWarehouses] = useState<WarehouseOption[]>([]);
-  const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState("all");
 
   const [createOpen, setCreateOpen] = useState(false);
@@ -62,25 +62,33 @@ const StoreRequisitionPage = () => {
   const [issuedTo, setIssuedTo] = useState("");
   const [acting, setActing] = useState(false);
 
-  const load = async () => {
-    setLoading(true);
-    const [{ data: reqs }, { data: itemRows }, { data: whRows }] = await Promise.all([
-      dataClient.from("store_requisitions" as any).select("*").order("created_at", { ascending: false }).limit(200),
+  // One page of requisitions at a time, with the status filter applied by the
+  // database, so the list no longer stops at the two hundredth requisition.
+  const listFilters = useMemo<ServerFilter[]>(
+    () => (statusFilter === "all" ? [] : [{ col: "status", op: "eq", val: statusFilter }]),
+    [statusFilter],
+  );
+
+  const {
+    paged: visible, page, setPage, pageSize, setPageSize, totalPages, total, loading, refresh,
+  } = useServerPagedRows<StoreRequisition>({
+    table: "store_requisitions",
+    orderBy: [{ col: "created_at", ascending: false }],
+    filters: listFilters,
+    initialPageSize: 50,
+  });
+
+  const loadLookups = async () => {
+    const [{ data: itemRows }, { data: whRows }] = await Promise.all([
       dataClient.from("item_master" as any).select("id,item_code,item_name").order("item_name").limit(1000),
       dataClient.from("warehouses" as any).select("id,name").order("name"),
     ]);
-    setRows((reqs || []) as any);
     setItems((itemRows || []) as any);
     setWarehouses((whRows || []) as any);
-    setLoading(false);
   };
+  const load = async () => { await Promise.all([loadLookups(), refresh()]); };
 
-  useEffect(() => { load(); }, []);
-
-  const visible = useMemo(
-    () => (statusFilter === "all" ? rows : rows.filter((r) => r.status === statusFilter)),
-    [rows, statusFilter],
-  );
+  useEffect(() => { loadLookups(); }, []);
   const itemLabel = (id: string) => {
     const it = items.find((i) => i.id === id);
     return it ? `${it.item_code} — ${it.item_name}` : id;
@@ -212,7 +220,7 @@ const StoreRequisitionPage = () => {
           <TableBody>
             {loading ? (
               <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground">Loading…</TableCell></TableRow>
-            ) : visible.length === 0 ? (
+            ) : total === 0 ? (
               <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground">No requisitions yet</TableCell></TableRow>
             ) : visible.map((r) => (
               <TableRow key={r.id} className="cursor-pointer" onClick={() => openDetail(r.id)}>
@@ -228,6 +236,7 @@ const StoreRequisitionPage = () => {
             ))}
           </TableBody>
         </Table>
+        <ListPagination page={page} totalPages={totalPages} total={total} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} />
       </CardContent></Card>
 
       {/* create */}

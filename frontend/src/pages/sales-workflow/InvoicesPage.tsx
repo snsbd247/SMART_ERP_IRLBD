@@ -11,24 +11,26 @@ import { Plus, Trash2 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { RowActions } from "@/components/sales-workflow/RowActions";
 import { PrintTaxInvoice } from "@/components/sales-workflow/SalesWorkflowPrints";
-import { usePagedRows } from "@/hooks/use-paged-rows";
+import { useServerPagedList } from "@/hooks/use-server-paged-rows";
 import { ListPagination } from "@/components/sales-workflow/ListPagination";
 
 export default function InvoicesPage() {
-  const [rows, setRows] = useState<any[]>([]);
   const [q, setQ] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const { paged, page, setPage, pageSize, setPageSize, totalPages, total } = usePagedRows(rows);
 
-  const load = async () => {
-    // listInvoicesFull() hydrates items/payments/tds (needed by the row
-    // Print button) with a handful of bulk IN-list queries, instead of the
-    // old N+1 pattern of calling getInvoice() once per row.
-    const { data } = await swApi.listInvoicesFull({ q });
-    setRows(data || []);
-    setSelected(new Set());
-  };
-  useEffect(() => { load(); }, [q]);
+  // One page of invoices at a time. listInvoicesFull() hydrates each row's
+  // items/payments/tds (needed by the row Print button) with bulk IN-list
+  // queries; reading a window first means that hydration now covers fifty
+  // rows instead of every invoice the company has ever issued.
+  const {
+    paged, page, setPage, pageSize, setPageSize, totalPages, total, refresh,
+  } = useServerPagedList<any>({
+    load: ({ limit, offset }) => swApi.listInvoicesFull({ q, limit, offset }) as any,
+    deps: [q],
+    initialPageSize: 50,
+  });
+  const load = async () => { setSelected(new Set()); await refresh(); };
+  useEffect(() => { setSelected(new Set()); }, [q]);
 
   const toggle = (id: string) => {
     setSelected((prev) => {
@@ -107,7 +109,7 @@ export default function InvoicesPage() {
                 </TableCell>
               </TableRow>
             );})}
-            {rows.length === 0 && <TableRow><TableCell colSpan={12} className="text-center py-8 text-muted-foreground">No invoices</TableCell></TableRow>}
+            {total === 0 && <TableRow><TableCell colSpan={12} className="text-center py-8 text-muted-foreground">No invoices</TableCell></TableRow>}
           </TableBody>
         </Table>
         <ListPagination page={page} totalPages={totalPages} total={total} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} />

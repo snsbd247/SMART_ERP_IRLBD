@@ -19,6 +19,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { Megaphone, Plus, Pin, Check, Archive, FileText } from "lucide-react";
+import { ListPagination } from "@/components/sales-workflow/ListPagination";
+import { useServerPagedRows, type ServerFilter } from "@/hooks/use-server-paged-rows";
+import { useDebounced } from "@/hooks/use-debounced";
 import {
   acknowledgeNotice,
   createNotice,
@@ -50,9 +53,10 @@ const NoticeBoardPage = () => {
   const { toast } = useToast();
   const [notices, setNotices] = useState<Notice[]>([]);
   const [pendingAck, setPendingAck] = useState(0);
-  const [notes, setNotes] = useState<OfficeNote[]>([]);
+  const [pendingNotes, setPendingNotes] = useState(0);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const term = useDebounced(search);
 
   const [noticeOpen, setNoticeOpen] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
@@ -88,28 +92,36 @@ const NoticeBoardPage = () => {
     } catch {
       setNotices([]);
     }
-    const { data } = await dataClient
-      .from("office_notes" as any)
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(200);
-    setNotes((data || []) as any);
+    const { data } = await dataClient.from("office_notes" as any).select("status");
+    setPendingNotes(((data as any[]) || []).filter((n) => n.status === "pending").length);
+    await refreshNotes();
     setLoading(false);
   };
 
   useEffect(() => { load(); }, []);
+
+  // Office notes are read one page at a time, and the note number is searched
+  // by the database rather than in the browser.
+  const noteFilters = useMemo<ServerFilter[]>(
+    () => (term.trim() ? [{ col: "note_no", op: "ilike", val: `%${term.trim()}%` }] : []),
+    [term],
+  );
+
+  const {
+    paged: visibleNotes, page: notePage, setPage: setNotePage, pageSize: notePageSize,
+    setPageSize: setNotePageSize, totalPages: noteTotalPages, total: noteTotal, refresh: refreshNotes,
+  } = useServerPagedRows<OfficeNote>({
+    table: "office_notes",
+    orderBy: [{ col: "created_at", ascending: false }],
+    filters: noteFilters,
+    initialPageSize: 50,
+  });
 
   const visibleNotices = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return notices;
     return notices.filter((n) => `${n.notice_no} ${n.title} ${n.category}`.toLowerCase().includes(q));
   }, [notices, search]);
-
-  const visibleNotes = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return notes;
-    return notes.filter((n) => `${n.note_no} ${n.subject} ${n.to_name || ""}`.toLowerCase().includes(q));
-  }, [notes, search]);
 
   const handleNotice = async () => {
     if (!noticeForm.title.trim()) {
@@ -210,10 +222,10 @@ const NoticeBoardPage = () => {
       <div className="grid gap-3 md:grid-cols-3">
         <Card><CardContent className="p-4"><div className="text-xs text-muted-foreground">Notices on the board</div><div className="text-2xl font-semibold">{notices.length}</div></CardContent></Card>
         <Card><CardContent className="p-4"><div className="text-xs text-muted-foreground">Waiting for your read receipt</div><div className="text-2xl font-semibold">{pendingAck}</div></CardContent></Card>
-        <Card><CardContent className="p-4"><div className="text-xs text-muted-foreground">Notes awaiting sign-off</div><div className="text-2xl font-semibold">{notes.filter((n) => n.status === "pending").length}</div></CardContent></Card>
+        <Card><CardContent className="p-4"><div className="text-xs text-muted-foreground">Notes awaiting sign-off</div><div className="text-2xl font-semibold">{pendingNotes}</div></CardContent></Card>
       </div>
 
-      <Input className="max-w-sm" placeholder="Search notices or notes" value={search} onChange={(e) => setSearch(e.target.value)} />
+      <Input className="max-w-sm" placeholder="Search notices, or note #" value={search} onChange={(e) => setSearch(e.target.value)} />
 
       <Tabs defaultValue="board">
         <TabsList>
@@ -277,7 +289,7 @@ const NoticeBoardPage = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {visibleNotes.length === 0 ? (
+                  {noteTotal === 0 ? (
                     <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">No office notes yet.</TableCell></TableRow>
                   ) : (
                     visibleNotes.map((n) => (
@@ -294,6 +306,7 @@ const NoticeBoardPage = () => {
                   )}
                 </TableBody>
               </Table>
+              <ListPagination page={notePage} totalPages={noteTotalPages} total={noteTotal} pageSize={notePageSize} onPageChange={setNotePage} onPageSizeChange={setNotePageSize} />
             </CardContent>
           </Card>
           <p className="text-xs text-muted-foreground mt-2">A note waits in the Digital Approvals inbox until it is signed off.</p>

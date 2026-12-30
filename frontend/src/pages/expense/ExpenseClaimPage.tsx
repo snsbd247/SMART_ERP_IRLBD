@@ -16,6 +16,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { Receipt, Plus, Wallet, Printer } from "lucide-react";
+import { ListPagination } from "@/components/sales-workflow/ListPagination";
+import { useServerPagedRows, type ServerFilter } from "@/hooks/use-server-paged-rows";
+import { useDebounced } from "@/hooks/use-debounced";
 import {
   createExpenseClaim,
   getExpenseClaim,
@@ -41,11 +44,11 @@ const emptyItem = (): ItemLine => ({ expense_date: new Date().toISOString().slic
 
 const ExpenseClaimPage = () => {
   const { toast } = useToast();
-  const [rows, setRows] = useState<ExpenseClaim[]>([]);
   const [funds, setFunds] = useState<PettyCashFundRow[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [pendingTotal, setPendingTotal] = useState(0);
   const [statusFilter, setStatusFilter] = useState("all");
   const [search, setSearch] = useState("");
+  const term = useDebounced(search);
 
   const [createOpen, setCreateOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -67,37 +70,42 @@ const ExpenseClaimPage = () => {
   const [cashOpen, setCashOpen] = useState(false);
   const [cashForm, setCashForm] = useState({ fund_id: "", txn_date: new Date().toISOString().slice(0, 10), txn_type: "replenish", amount: "", expense_head: "", description: "", reference_no: "" });
 
-  const load = async () => {
-    setLoading(true);
-    const { data: claims } = await dataClient
-      .from("expense_claims" as any)
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(300);
-    setRows((claims || []) as any);
-    try {
-      setFunds(await getPettyCashSummary());
-    } catch {
-      setFunds([]);
-    }
-    setLoading(false);
+  // The status and the search are applied by the database, so the list no
+  // longer stops at a fixed number of rows.
+  const listFilters = useMemo<ServerFilter[]>(() => {
+    const list: ServerFilter[] = [];
+    if (statusFilter !== "all") list.push({ col: "status", op: "eq", val: statusFilter });
+    if (term.trim()) list.push({ col: "claim_no", op: "ilike", val: `%${term.trim()}%` });
+    return list;
+  }, [statusFilter, term]);
+
+  const {
+    paged: visible, page, setPage, pageSize, setPageSize, totalPages, total, loading, refresh: refreshList,
+  } = useServerPagedRows<ExpenseClaim>({
+    table: "expense_claims",
+    orderBy: [{ col: "created_at", ascending: false }],
+    filters: listFilters,
+    initialPageSize: 50,
+  });
+
+  // The pending total covers every claim, not the page on screen, so it is
+  // read separately with only the two columns it needs.
+  const loadStats = async () => {
+    const { data } = await dataClient.from("expense_claims" as any).select("status,payable_amount");
+    setPendingTotal(
+      ((data as any[]) || [])
+        .filter((r) => r.status === "pending")
+        .reduce((s, r) => s + Number(r.payable_amount || 0), 0),
+    );
   };
 
-  useEffect(() => { load(); }, []);
+  const loadFunds = async () => {
+    try { setFunds(await getPettyCashSummary()); } catch { setFunds([]); }
+  };
 
-  const visible = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return rows.filter((r) => {
-      if (statusFilter !== "all" && r.status !== statusFilter) return false;
-      if (!q) return true;
-      return `${r.claim_no} ${r.employee_name || ""} ${r.department || ""} ${r.purpose || ""}`.toLowerCase().includes(q);
-    });
-  }, [rows, statusFilter, search]);
+  const load = async () => { await Promise.all([loadFunds(), loadStats(), refreshList()]); };
 
-  const pendingTotal = useMemo(
-    () => rows.filter((r) => r.status === "pending").reduce((s, r) => s + Number(r.payable_amount || 0), 0),
-    [rows],
-  );
+  useEffect(() => { loadFunds(); loadStats(); }, []);
   const cashBalance = useMemo(() => funds.reduce((s, f) => s + Number(f.balance || 0), 0), [funds]);
 
   const formTotal = useMemo(
@@ -243,7 +251,7 @@ const ExpenseClaimPage = () => {
       )}
 
       <div className="flex flex-wrap gap-2">
-        <Input className="max-w-xs" placeholder="Search number, employee or purpose" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <Input className="max-w-xs" placeholder="Search claim #" value={search} onChange={(e) => setSearch(e.target.value)} />
         <Select value={statusFilter} onValueChange={setStatusFilter}>
           <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -273,7 +281,7 @@ const ExpenseClaimPage = () => {
             <TableBody>
               {loading ? (
                 <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">Loading…</TableCell></TableRow>
-              ) : visible.length === 0 ? (
+              ) : total === 0 ? (
                 <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">No claims yet.</TableCell></TableRow>
               ) : (
                 visible.map((r) => (
@@ -290,6 +298,7 @@ const ExpenseClaimPage = () => {
               )}
             </TableBody>
           </Table>
+          <ListPagination page={page} totalPages={totalPages} total={total} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} />
         </CardContent>
       </Card>
 

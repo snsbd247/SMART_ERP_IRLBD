@@ -1,28 +1,34 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { dataClient } from "@/integrations/data/client";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { ScrollText, Search } from "lucide-react";
+import { ListPagination } from "@/components/sales-workflow/ListPagination";
+import { useServerPagedRows, type ServerFilter } from "@/hooks/use-server-paged-rows";
+import { useDebounced } from "@/hooks/use-debounced";
 
 const AuditLogPage = () => {
-  const [rows, setRows] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
+  const search = useDebounced(q);
 
-  useEffect(() => {
-    (async () => {
-      setLoading(true);
-      const { data } = await dataClient.from("purchase_audit_log" as any)
-        .select("*").order("created_at", { ascending: false }).limit(500);
-      setRows((data || []) as any); setLoading(false);
-    })();
-  }, []);
+  // The filters below are applied by the database, not the browser, so the
+  // list no longer stops at a fixed number of rows.
+  const serverFilters = useMemo<ServerFilter[]>(() => {
+    const list: ServerFilter[] = [];
+    if (search.trim()) list.push({ col: "document_no", op: "ilike", val: `%${search.trim()}%` });
+    return list;
+  }, [search]);
 
-  const filtered = rows.filter(r =>
-    !q || JSON.stringify(r).toLowerCase().includes(q.toLowerCase())
-  );
+  const { paged: filtered, page, setPage, pageSize, setPageSize, totalPages, total, loading } =
+    useServerPagedRows<any>({
+      table: "purchase_audit_log",
+      orderBy: [{ col: "created_at", ascending: false }],
+      filters: serverFilters,
+      initialPageSize: 50,
+    });
+
 
   return (
     <div className="p-6 space-y-4">
@@ -31,7 +37,7 @@ const AuditLogPage = () => {
       </div>
       <div className="relative max-w-sm">
         <Search className="absolute left-2 top-2.5 w-4 h-4 text-muted-foreground" />
-        <Input className="pl-8" placeholder="Filter…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <Input className="pl-8" placeholder="Search document #…" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       <Card><CardContent className="p-0">
         <Table>
@@ -41,7 +47,7 @@ const AuditLogPage = () => {
           </TableRow></TableHeader>
           <TableBody>
             {loading ? <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground">Loading…</TableCell></TableRow>
-            : filtered.length === 0 ? <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground">No audit entries</TableCell></TableRow>
+            : total === 0 ? <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground">No audit entries</TableCell></TableRow>
             : filtered.map(r => (
               <TableRow key={r.id}>
                 <TableCell className="text-xs whitespace-nowrap">{new Date(r.created_at).toLocaleString()}</TableCell>
@@ -54,6 +60,7 @@ const AuditLogPage = () => {
             ))}
           </TableBody>
         </Table>
+        <ListPagination page={page} totalPages={totalPages} total={total} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} />
       </CardContent></Card>
     </div>
   );

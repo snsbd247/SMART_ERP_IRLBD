@@ -58,7 +58,6 @@ const ACTIONS = ["create", "edit", "delete", "approve", "reject", "login", "logo
 
 const AuditLogPage = () => {
   const { isSuperAdmin } = useAuth();
-  const [activities, setActivities] = useState<UserActivity[]>([]);
   const [filterModule, setFilterModule] = useState("__all__");
   const [filterAction, setFilterAction] = useState("__all__");
   const [filterUser, setFilterUser] = useState("__all__");
@@ -102,12 +101,22 @@ const AuditLogPage = () => {
     initialPageSize: 50,
   });
 
-  const fetchActivities = useCallback(async () => {
-    let query = dataClient.from("user_activities" as any).select("*").order("created_at", { ascending: false }).limit(200);
-    if (filterUser !== "__all__") query = query.eq("user_id", filterUser);
-    const { data } = await query;
-    setActivities((data || []) as any);
-  }, [filterUser]);
+  // The activity list is paged by the database too, with the user filter
+  // applied there rather than in the browser.
+  const activityFilters = useMemo<ServerFilter[]>(
+    () => (applied.user === "__all__" ? [] : [{ col: "user_id", op: "eq", val: applied.user }]),
+    [applied.user],
+  );
+
+  const {
+    paged: activities, page: actPage, setPage: setActPage, pageSize: actPageSize,
+    setPageSize: setActPageSize, totalPages: actTotalPages, total: actTotal, refresh: fetchActivities,
+  } = useServerPagedRows<UserActivity>({
+    table: "user_activities",
+    orderBy: [{ col: "created_at", ascending: false }],
+    filters: activityFilters,
+    initialPageSize: 50,
+  });
 
   const detectSecurityAlerts = useCallback(async () => {
     const alerts: SecurityAlert[] = [];
@@ -184,7 +193,6 @@ const AuditLogPage = () => {
 
   useEffect(() => {
     fetchUsers();
-    fetchActivities();
     detectSecurityAlerts();
   }, []);
 
@@ -192,7 +200,6 @@ const AuditLogPage = () => {
     setApplied({
       module: filterModule, action: filterAction, user: filterUser, from: filterFrom, to: filterTo,
     });
-    fetchActivities();
   };
 
   const showDetail = (log: AuditLogEntry) => {
@@ -432,7 +439,7 @@ const AuditLogPage = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {activities.length === 0 ? (
+                  {actTotal === 0 ? (
                     <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">No activities recorded</TableCell></TableRow>
                   ) : activities.map(act => (
                     <TableRow key={act.id}>
@@ -453,6 +460,7 @@ const AuditLogPage = () => {
                   ))}
                 </TableBody>
               </Table>
+              <ListPagination page={actPage} totalPages={actTotalPages} total={actTotal} pageSize={actPageSize} onPageChange={setActPage} onPageSizeChange={setActPageSize} />
             </CardContent>
           </Card>
         </TabsContent>

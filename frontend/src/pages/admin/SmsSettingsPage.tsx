@@ -14,6 +14,8 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { MessageSquare, Send, Settings, Phone, FileText } from "lucide-react";
+import { ListPagination } from "@/components/sales-workflow/ListPagination";
+import { useServerPagedRows } from "@/hooks/use-server-paged-rows";
 
 interface SmsLog {
   id: string;
@@ -30,7 +32,6 @@ export default function SmsSettingsPage() {
   const [apiKey, setApiKey] = useState("");
   const [senderId, setSenderId] = useState("");
   const [smsEnabled, setSmsEnabled] = useState(false);
-  const [logs, setLogs] = useState<SmsLog[]>([]);
   const [saving, setSaving] = useState(false);
   const [testDialog, setTestDialog] = useState(false);
   const [testPhone, setTestPhone] = useState("");
@@ -48,11 +49,17 @@ export default function SmsSettingsPage() {
           if (s.setting_key === "sms_enabled") setSmsEnabled(s.setting_value === "true");
         });
       }
-      // Load logs
-      const { data: logData } = await dataClient.from("sms_logs" as any).select("*").order("created_at", { ascending: false }).limit(100);
-      if (logData) setLogs(logData as any);
     })();
   }, []);
+
+  // The log list is read one page at a time by the database.
+  const {
+    paged: logs, page, setPage, pageSize, setPageSize, totalPages, total, refresh: refreshLogs,
+  } = useServerPagedRows<SmsLog>({
+    table: "sms_logs",
+    orderBy: [{ col: "created_at", ascending: false }],
+    initialPageSize: 50,
+  });
 
   const saveSetting = async (key: string, value: string) => {
     const { data: existing } = await dataClient.from("system_settings" as any).select("id").eq("setting_key", key).single();
@@ -100,9 +107,7 @@ export default function SmsSettingsPage() {
       }
       toast.success("Test SMS sent successfully");
       setTestDialog(false);
-      // Refresh logs
-      const { data: logData } = await dataClient.from("sms_logs" as any).select("*").order("created_at", { ascending: false }).limit(100);
-      if (logData) setLogs(logData as any);
+      refreshLogs();
     } catch (e: any) {
       toast.error(e.message || "Failed to send SMS");
     }
@@ -129,7 +134,7 @@ export default function SmsSettingsPage() {
       <Tabs defaultValue="settings">
         <TabsList>
           <TabsTrigger value="settings">Settings</TabsTrigger>
-          <TabsTrigger value="logs">SMS Logs ({logs.length})</TabsTrigger>
+          <TabsTrigger value="logs">SMS Logs ({total})</TabsTrigger>
           <TabsTrigger value="events">Event Rules</TabsTrigger>
         </TabsList>
 
@@ -182,9 +187,10 @@ export default function SmsSettingsPage() {
                       <TableCell>{statusBadge(l.status)}</TableCell>
                     </TableRow>
                   ))}
-                  {logs.length === 0 && <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">No SMS logs yet</TableCell></TableRow>}
+                  {total === 0 && <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">No SMS logs yet</TableCell></TableRow>}
                 </TableBody>
               </Table>
+              <ListPagination page={page} totalPages={totalPages} total={total} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} />
             </CardContent>
           </Card>
         </TabsContent>

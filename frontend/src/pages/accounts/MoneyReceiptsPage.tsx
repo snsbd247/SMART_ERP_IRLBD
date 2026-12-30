@@ -17,7 +17,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Pencil, Trash2, Settings, Receipt } from "lucide-react";
-import { usePagedRows } from "@/hooks/use-paged-rows";
+import { useServerPagedList } from "@/hooks/use-server-paged-rows";
 import { ListPagination } from "@/components/sales-workflow/ListPagination";
 import { ReceiptVoucherCombobox, type ReceiptVoucherOption } from "@/components/accounts/ReceiptVoucherCombobox";
 import { CustomerCombobox, type CustomerOption } from "@/components/accounts/CustomerCombobox";
@@ -58,10 +58,26 @@ export default function MoneyReceiptsPage() {
   const canEdit = isSuperAdmin || hasPermission("money_receipt.edit");
   const canDelete = isSuperAdmin || hasPermission("money_receipt.delete");
 
-  const [rows, setRows] = useState<MoneyReceipt[]>([]);
-  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const { paged, page, setPage, pageSize, setPageSize, totalPages, total } = usePagedRows(rows);
+
+  // The endpoint has always been able to return one page; the screen used to
+  // ask for 500 rows and then page through them in the browser, which quietly
+  // hid every receipt past the five hundredth. It now asks for the page it is
+  // showing, and the count comes from the same response.
+  const {
+    paged, page, setPage, pageSize, setPageSize, totalPages, total, loading, refresh,
+  } = useServerPagedList<MoneyReceipt>({
+    load: async ({ limit, offset }) => {
+      const res = await moneyReceiptApi.list({
+        search: search || undefined,
+        page: Math.floor(offset / limit) + 1,
+        per_page: limit,
+      });
+      return { data: res.data, count: res.total };
+    },
+    deps: [search],
+    initialPageSize: 50,
+  });
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [form, setForm] = useState(emptyForm);
@@ -74,19 +90,7 @@ export default function MoneyReceiptsPage() {
   const [lastNumberInput, setLastNumberInput] = useState("0");
   const [savingSettings, setSavingSettings] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const { data } = await moneyReceiptApi.list({ search: search || undefined, per_page: 500 });
-      setRows(data);
-    } catch (err: any) {
-      toast({ title: "Error loading money receipts", description: err?.message, variant: "destructive" });
-    } finally {
-      setLoading(false);
-    }
-  }, [search, toast]);
-
-  useEffect(() => { load(); }, [load]);
+  const load = refresh;
 
   // Static pickers (customers + chart of accounts) — loaded once per dialog
   // open. "Link Receipt Voucher" is deliberately NOT here: it's scoped to
@@ -304,7 +308,7 @@ export default function MoneyReceiptsPage() {
                 </TableCell>
               </TableRow>
             ))}
-            {!loading && rows.length === 0 && (
+            {!loading && total === 0 && (
               <TableRow><TableCell colSpan={8} className="text-center py-8 text-muted-foreground">No money receipts yet</TableCell></TableRow>
             )}
           </TableBody>

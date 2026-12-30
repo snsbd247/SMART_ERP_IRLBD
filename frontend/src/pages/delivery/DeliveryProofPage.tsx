@@ -16,6 +16,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { PackageCheck, Plus, MapPin, Printer } from "lucide-react";
+import { ListPagination } from "@/components/sales-workflow/ListPagination";
+import { useServerPagedRows, type ServerFilter } from "@/hooks/use-server-paged-rows";
+import { useDebounced } from "@/hooks/use-debounced";
 import { DocumentCode } from "@/components/common/DocumentCode";
 import {
   createDeliveryProof,
@@ -38,11 +41,11 @@ const emptyLine = (): Line => ({ description: "", uom: "", challan_qty: "", rece
 
 const DeliveryProofPage = () => {
   const { toast } = useToast();
-  const [rows, setRows] = useState<DeliveryProof[]>([]);
   const [challans, setChallans] = useState<PendingChallan[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [totals, setTotals] = useState({ pending: 0, shortage: 0 });
   const [statusFilter, setStatusFilter] = useState("all");
   const [search, setSearch] = useState("");
+  const term = useDebounced(search);
 
   const [createOpen, setCreateOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -68,38 +71,48 @@ const DeliveryProofPage = () => {
   const [detail, setDetail] = useState<DeliveryProofDetail | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
 
-  const load = async () => {
-    setLoading(true);
-    const { data } = await dataClient
-      .from("delivery_proofs" as any)
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(300);
-    setRows((data || []) as any);
-    try {
-      setChallans(await listPendingChallans());
-    } catch {
-      setChallans([]);
-    }
-    setLoading(false);
+  // The status and the search are applied by the database, so the list no
+  // longer stops at a fixed number of rows.
+  const listFilters = useMemo<ServerFilter[]>(() => {
+    const list: ServerFilter[] = [];
+    if (statusFilter !== "all") list.push({ col: "status", op: "eq", val: statusFilter });
+    if (term.trim()) list.push({ col: "pod_no", op: "ilike", val: `%${term.trim()}%` });
+    return list;
+  }, [statusFilter, term]);
+
+  const {
+    paged: visible, page, setPage, pageSize, setPageSize, totalPages, total, loading, refresh: refreshList,
+  } = useServerPagedRows<DeliveryProof>({
+    table: "delivery_proofs",
+    orderBy: [{ col: "created_at", ascending: false }],
+    filters: listFilters,
+    initialPageSize: 50,
+  });
+
+  // The cards cover every proof of delivery, not the page on screen, so they
+  // are read separately with only the columns they add up.
+  const loadStats = async () => {
+    const { data } = await dataClient.from("delivery_proofs" as any).select("status,shortage_qty,damaged_qty");
+    const all = ((data as any[]) || []);
+    setTotals({
+      pending: all.filter((r) => r.status === "pending").length,
+      shortage: all.reduce((s, r) => s + Number(r.shortage_qty || 0) + Number(r.damaged_qty || 0), 0),
+    });
   };
 
-  useEffect(() => { load(); }, []);
+  const loadChallans = async () => {
+    try { setChallans(await listPendingChallans()); } catch { setChallans([]); }
+  };
 
-  const visible = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return rows.filter((r) => {
-      if (statusFilter !== "all" && r.status !== statusFilter) return false;
-      if (!q) return true;
-      return `${r.pod_no} ${r.challan_no || ""} ${r.customer_name || ""} ${r.received_by_name}`.toLowerCase().includes(q);
-    });
-  }, [rows, statusFilter, search]);
+  const load = async () => { await Promise.all([loadChallans(), loadStats(), refreshList()]); };
+
+  useEffect(() => { loadChallans(); loadStats(); }, []);
 
   const stats = useMemo(() => ({
-    pending: rows.filter((r) => r.status === "pending").length,
-    shortage: rows.reduce((s, r) => s + Number(r.shortage_qty || 0) + Number(r.damaged_qty || 0), 0),
+    pending: totals.pending,
+    shortage: totals.shortage,
     waiting: challans.length,
-  }), [rows, challans]);
+  }), [totals, challans]);
 
   const setField = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
   const setLine = (i: number, k: keyof Line, v: string) =>
@@ -196,7 +209,7 @@ const DeliveryProofPage = () => {
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <Input className="max-w-xs" placeholder="Search POD, challan, customer or receiver" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <Input className="max-w-xs" placeholder="Search POD #" value={search} onChange={(e) => setSearch(e.target.value)} />
         <Select value={statusFilter} onValueChange={setStatusFilter}>
           <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -226,7 +239,7 @@ const DeliveryProofPage = () => {
             <TableBody>
               {loading ? (
                 <TableRow><TableCell colSpan={8} className="text-center py-8 text-muted-foreground">Loading…</TableCell></TableRow>
-              ) : visible.length === 0 ? (
+              ) : total === 0 ? (
                 <TableRow><TableCell colSpan={8} className="text-center py-8 text-muted-foreground">No delivery proofs yet.</TableCell></TableRow>
               ) : (
                 visible.map((r) => (
@@ -244,6 +257,7 @@ const DeliveryProofPage = () => {
               )}
             </TableBody>
           </Table>
+          <ListPagination page={page} totalPages={totalPages} total={total} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} />
         </CardContent>
       </Card>
 

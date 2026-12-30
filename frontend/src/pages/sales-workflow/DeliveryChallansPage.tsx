@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { toast } from "@/hooks/use-toast";
 import { PrintDeliveryChallan } from "@/components/sales-workflow/SalesWorkflowPrints";
 import { Trash2 } from "lucide-react";
-import { usePagedRows } from "@/hooks/use-paged-rows";
+import { useServerPagedList } from "@/hooks/use-server-paged-rows";
 import { ListPagination } from "@/components/sales-workflow/ListPagination";
 
 const STATUS_COLORS: Record<string, string> = {
@@ -18,14 +18,21 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 export default function DeliveryChallansPage() {
-  const [rows, setRows] = useState<any[]>([]);
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const { paged, page, setPage, pageSize, setPageSize, totalPages, total } = usePagedRows(rows);
 
-  const load = () => swApi.listDeliveryChallans({ q, status }).then(({ data }) => { setRows(data || []); setSelected(new Set()); });
-  useEffect(() => { load(); }, [q, status]);
+  // One page of challans at a time; the search and status filter are applied
+  // by the database, not to an already downloaded list.
+  const {
+    paged, page, setPage, pageSize, setPageSize, totalPages, total, refresh,
+  } = useServerPagedList<any>({
+    load: ({ limit, offset }) => swApi.listDeliveryChallans({ q, status, limit, offset }) as any,
+    deps: [q, status],
+    initialPageSize: 50,
+  });
+  const load = async () => { setSelected(new Set()); await refresh(); };
+  useEffect(() => { setSelected(new Set()); }, [q, status]);
 
   const toggle = (id: string) => {
     setSelected((prev) => {
@@ -109,7 +116,7 @@ export default function DeliveryChallansPage() {
                 </TableCell>
               </TableRow>
             ))}
-            {rows.length === 0 && <TableRow><TableCell colSpan={9} className="text-center py-8 text-muted-foreground">No delivery challans</TableCell></TableRow>}
+            {total === 0 && <TableRow><TableCell colSpan={9} className="text-center py-8 text-muted-foreground">No delivery challans</TableCell></TableRow>}
           </TableBody>
         </Table>
         <ListPagination page={page} totalPages={totalPages} total={total} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} />

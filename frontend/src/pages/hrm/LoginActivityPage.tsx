@@ -6,6 +6,9 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Search, Activity, RefreshCw } from "lucide-react";
+import { ListPagination } from "@/components/sales-workflow/ListPagination";
+import { useServerPagedList } from "@/hooks/use-server-paged-rows";
+import { useDebounced } from "@/hooks/use-debounced";
 import { format } from "date-fns";
 
 interface LoginLog {
@@ -20,54 +23,74 @@ interface LoginLog {
 }
 
 export default function LoginActivityPage() {
-  const [logs, setLogs] = useState<LoginLog[]>([]);
   const [search, setSearch] = useState("");
-  const [loading, setLoading] = useState(true);
+  const term = useDebounced(search);
 
-  const fetchLogs = useCallback(async () => {
-    setLoading(true);
-    // Fetch login logs with profile info
-    const { data: logData } = await dataClient
-      .from("login_logs" as any)
-      .select("*")
-      .order("login_time", { ascending: false })
-      .limit(200);
+  /**
+   * One page of logins at a time.
+   *
+   * The search is answered by the database, not by filtering rows already in
+   * the browser: an address-looking term is matched against ip_address, and
+   * anything else is looked up in profiles first, then the logins of the people
+   * it found are fetched. Only the page on screen is hydrated with names, so
+   * the screen no longer stops at the two hundredth login.
+   */
+  const loadPage = useCallback(async ({ limit, offset }: { limit: number; offset: number }) => {
+    const needle = term.trim();
+    const isAddress = needle !== "" && /^[0-9.:]+$/.test(needle);
+    let userIds: string[] | null = null;
 
-    if (logData && (logData as any[]).length > 0) {
-      // Get unique user IDs and fetch profiles
-      const userIds = [...new Set((logData as any[]).map((l: any) => l.user_id))];
+    if (needle && !isAddress) {
+      const [byName, byUsername] = await Promise.all([
+        dataClient.from("profiles").select("id").ilike("name", `%${needle}%`).limit(500),
+        dataClient.from("profiles").select("id").ilike("username", `%${needle}%`).limit(500),
+      ]);
+      const ids = new Set<string>();
+      [...((byName.data || []) as any[]), ...((byUsername.data || []) as any[])]
+        .forEach((p: any) => ids.add(p.id));
+      // No one matches, so no login can: an impossible id keeps the query empty.
+      userIds = ids.size ? [...ids] : ["\u0000none"];
+    }
+
+    const build = () => {
+      let q: any = dataClient.from("login_logs" as any).select("*").order("login_time", { ascending: false });
+      if (userIds) q = q.in("user_id", userIds);
+      if (isAddress) q = q.ilike("ip_address", `%${needle}%`);
+      return q;
+    };
+
+    const [rowRes, countRes] = await Promise.all([
+      build().range(offset, offset + limit - 1),
+      build().count(),
+    ]);
+
+    const logRows = ((rowRes?.data || []) as any[]);
+    let enriched: LoginLog[] = logRows as any;
+    if (logRows.length) {
+      const pageUserIds = [...new Set(logRows.map((l: any) => l.user_id))];
       const { data: profiles } = await dataClient
         .from("profiles")
         .select("id, name, username")
-        .in("id", userIds);
-
+        .in("id", pageUserIds);
       const profileMap: Record<string, { name: string; username: string }> = {};
-      (profiles || []).forEach((p: any) => {
-        profileMap[p.id] = { name: p.name, username: p.username };
-      });
-
-      const enriched = (logData as any[]).map((l: any) => ({
+      (profiles || []).forEach((pr: any) => { profileMap[pr.id] = { name: pr.name, username: pr.username }; });
+      enriched = logRows.map((l: any) => ({
         ...l,
         user_name: profileMap[l.user_id]?.name || "Unknown",
         username: profileMap[l.user_id]?.username || "-",
       }));
-      setLogs(enriched);
-    } else {
-      setLogs([]);
     }
-    setLoading(false);
-  }, []);
 
-  useEffect(() => { fetchLogs(); }, [fetchLogs]);
+    return {
+      data: enriched,
+      count: countRes?.error ? 0 : Number(countRes?.count ?? 0),
+      error: rowRes?.error ?? null,
+    };
+  }, [term]);
 
-  const filtered = logs.filter(l => {
-    const q = search.toLowerCase();
-    return (
-      (l.user_name || "").toLowerCase().includes(q) ||
-      (l.username || "").toLowerCase().includes(q) ||
-      (l.ip_address || "").includes(q)
-    );
-  });
+  const {
+    paged: filtered, page, setPage, pageSize, setPageSize, totalPages, total, loading, refresh: fetchLogs,
+  } = useServerPagedList<LoginLog>({ load: loadPage, deps: [term], initialPageSize: 50 });
 
   const formatTime = (ts: string | null) => {
     if (!ts) return "-";
@@ -105,7 +128,7 @@ export default function LoginActivityPage() {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input placeholder="Search by name, username, or IP..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
             </div>
-            <Badge variant="secondary">{filtered.length} records</Badge>
+            <Badge variant="secondary">{total} records</Badge>
           </div>
         </CardHeader>
         <CardContent>
@@ -145,7 +168,7 @@ export default function LoginActivityPage() {
                   </TableRow>
                 );
               })}
-              {filtered.length === 0 && (
+              {total === 0 && (
                 <TableRow>
                   <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
                     {loading ? "Loading..." : "No login activity found"}
@@ -154,6 +177,7 @@ export default function LoginActivityPage() {
               )}
             </TableBody>
           </Table>
+          <ListPagination page={page} totalPages={totalPages} total={total} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} />
         </CardContent>
       </Card>
     </div>

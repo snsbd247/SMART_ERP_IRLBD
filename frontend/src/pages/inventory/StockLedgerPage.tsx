@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { dataClient } from "@/integrations/data/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -8,6 +8,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { useCurrency } from "@/contexts/CurrencyContext";
 import { ScrollText } from "lucide-react";
+import { ListPagination } from "@/components/sales-workflow/ListPagination";
+import { useServerPagedRows, type ServerFilter } from "@/hooks/use-server-paged-rows";
 
 import { DateInput } from "@/components/ui/date-input";
 interface LedgerEntry {
@@ -31,7 +33,6 @@ interface Warehouse { id: string; name: string; }
 
 export default function StockLedgerPage() {
   const { fc } = useCurrency();
-  const [entries, setEntries] = useState<LedgerEntry[]>([]);
   const [items, setItems] = useState<Item[]>([]);
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [filterItem, setFilterItem] = useState("all");
@@ -39,25 +40,36 @@ export default function StockLedgerPage() {
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
 
-  const fetchData = useCallback(async () => {
-    const [itemRes, whRes] = await Promise.all([
-      dataClient.from("item_master").select("id, item_code, item_name").eq("is_stock_item", true),
-      dataClient.from("warehouses" as any).select("id, name"),
-    ]);
-    if (itemRes.data) setItems(itemRes.data);
-    if (whRes.data) setWarehouses(whRes.data as any);
-
-    let query = dataClient.from("stock_ledger" as any).select("*").order("transaction_date", { ascending: false }).order("created_at", { ascending: false }).limit(500);
-    if (filterItem !== "all") query = query.eq("item_id", filterItem);
-    if (filterType !== "all") query = query.eq("transaction_type", filterType);
-    if (dateFrom) query = query.gte("transaction_date", dateFrom);
-    if (dateTo) query = query.lte("transaction_date", dateTo);
-
-    const { data } = await query;
-    if (data) setEntries(data as any);
+  // The ledger is the fastest-growing table in the software, so only one page
+  // is read, with every filter applied by the database.
+  const listFilters = useMemo<ServerFilter[]>(() => {
+    const list: ServerFilter[] = [];
+    if (filterItem !== "all") list.push({ col: "item_id", op: "eq", val: filterItem });
+    if (filterType !== "all") list.push({ col: "transaction_type", op: "eq", val: filterType });
+    if (dateFrom) list.push({ col: "transaction_date", op: "gte", val: dateFrom });
+    if (dateTo) list.push({ col: "transaction_date", op: "lte", val: dateTo });
+    return list;
   }, [filterItem, filterType, dateFrom, dateTo]);
 
-  useEffect(() => { fetchData(); }, [fetchData]);
+  const {
+    paged: entries, page, setPage, pageSize, setPageSize, totalPages, total,
+  } = useServerPagedRows<LedgerEntry>({
+    table: "stock_ledger",
+    orderBy: [{ col: "transaction_date", ascending: false }, { col: "created_at", ascending: false }],
+    filters: listFilters,
+    initialPageSize: 50,
+  });
+
+  useEffect(() => {
+    (async () => {
+      const [itemRes, whRes] = await Promise.all([
+        dataClient.from("item_master").select("id, item_code, item_name").eq("is_stock_item", true),
+        dataClient.from("warehouses" as any).select("id, name"),
+      ]);
+      if (itemRes.data) setItems(itemRes.data);
+      if (whRes.data) setWarehouses(whRes.data as any);
+    })();
+  }, []);
 
   const getItemName = (id: string) => items.find(i => i.id === id)?.item_name || "-";
   const getWhName = (id: string | null) => id ? warehouses.find(w => w.id === id)?.name || "-" : "-";
@@ -137,9 +149,10 @@ export default function StockLedgerPage() {
                   <TableCell className="text-right text-sm">{fc(e.total_value)}</TableCell>
                 </TableRow>
               ))}
-              {entries.length === 0 && <TableRow><TableCell colSpan={9} className="text-center text-muted-foreground py-8">No stock ledger entries</TableCell></TableRow>}
+              {total === 0 && <TableRow><TableCell colSpan={9} className="text-center text-muted-foreground py-8">No stock ledger entries</TableCell></TableRow>}
             </TableBody>
           </Table>
+          <ListPagination page={page} totalPages={totalPages} total={total} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} />
         </CardContent>
       </Card>
     </div>

@@ -17,6 +17,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { MessageSquareWarning, Plus } from "lucide-react";
+import { ListPagination } from "@/components/sales-workflow/ListPagination";
+import { useServerPagedRows, type ServerFilter } from "@/hooks/use-server-paged-rows";
+import { useDebounced } from "@/hooks/use-debounced";
 import {
   addComplaintFollowUp,
   createComplaint,
@@ -47,10 +50,9 @@ const num = (v: unknown) => Number(v || 0).toLocaleString("en-US", { maximumFrac
 
 const ComplaintPage = () => {
   const { toast } = useToast();
-  const [rows, setRows] = useState<Complaint[]>([]);
   const [summary, setSummary] = useState<ComplaintSummary | null>(null);
-  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const term = useDebounced(search);
   const [statusFilter, setStatusFilter] = useState("all");
 
   const [createOpen, setCreateOpen] = useState(false);
@@ -84,34 +86,37 @@ const ComplaintPage = () => {
     satisfaction_rating: "",
   });
 
-  const load = async () => {
-    setLoading(true);
-    const { data } = await dataClient
-      .from("customer_complaints" as any)
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(300);
-    setRows((data || []) as any);
-    try {
-      setSummary(await getComplaintSummary());
-    } catch {
-      setSummary(null);
+  // One page of complaints at a time. The status and the search go to the
+  // database: a search with a digit in it is read as a complaint number, and
+  // anything else as a customer name, so one query can answer either.
+  const listFilters = useMemo<ServerFilter[]>(() => {
+    const list: ServerFilter[] = [];
+    if (statusFilter !== "all") list.push({ col: "status", op: "eq", val: statusFilter });
+    const needle = term.trim();
+    if (needle) {
+      list.push({ col: /\d/.test(needle) ? "complaint_no" : "customer_name", op: "ilike", val: `%${needle}%` });
     }
-    setLoading(false);
+    return list;
+  }, [statusFilter, term]);
+
+  const {
+    paged: visible, page, setPage, pageSize, setPageSize, totalPages, total, loading, refresh: refreshList,
+  } = useServerPagedRows<Complaint>({
+    table: "customer_complaints",
+    orderBy: [{ col: "created_at", ascending: false }],
+    filters: listFilters,
+    initialPageSize: 50,
+  });
+
+  const loadSummary = async () => {
+    try { setSummary(await getComplaintSummary()); } catch { setSummary(null); }
   };
+  const load = async () => { await Promise.all([loadSummary(), refreshList()]); };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { loadSummary(); }, []);
 
-  const visible = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return rows.filter((r) => {
-      if (statusFilter !== "all" && r.status !== statusFilter) return false;
-      if (!q) return true;
-      return `${r.complaint_no} ${r.customer_name || ""} ${r.challan_no || ""} ${r.category}`.toLowerCase().includes(q);
-    });
-  }, [rows, statusFilter, search]);
-
-  const openCount = rows.filter((r) => r.status === "open" || r.status === "investigating").length;
+  // Counted over every complaint by the server, not over the page on screen.
+  const openCount = (summary?.by_status?.open ?? 0) + (summary?.by_status?.investigating ?? 0);
 
   const setField = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -221,12 +226,12 @@ const ComplaintPage = () => {
       <div className="grid gap-3 md:grid-cols-4">
         <Card><CardContent className="p-4"><div className="text-xs text-muted-foreground">Open complaints</div><div className="text-2xl font-semibold">{openCount}</div></CardContent></Card>
         <Card><CardContent className="p-4"><div className="text-xs text-muted-foreground">High severity, still open</div><div className="text-2xl font-semibold">{summary?.open_high ?? 0}</div></CardContent></Card>
-        <Card><CardContent className="p-4"><div className="text-xs text-muted-foreground">Awaiting sign-off</div><div className="text-2xl font-semibold">{rows.filter((r) => r.status === "resolved").length}</div></CardContent></Card>
+        <Card><CardContent className="p-4"><div className="text-xs text-muted-foreground">Awaiting sign-off</div><div className="text-2xl font-semibold">{summary?.by_status?.resolved ?? 0}</div></CardContent></Card>
         <Card><CardContent className="p-4"><div className="text-xs text-muted-foreground">Compensation paid</div><div className="text-2xl font-semibold">{num(summary?.compensation)}</div></CardContent></Card>
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <Input className="max-w-xs" placeholder="Search complaint, customer or challan" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <Input className="max-w-xs" placeholder="Search complaint # or customer" value={search} onChange={(e) => setSearch(e.target.value)} />
         <Select value={statusFilter} onValueChange={setStatusFilter}>
           <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -258,7 +263,7 @@ const ComplaintPage = () => {
             <TableBody>
               {loading ? (
                 <TableRow><TableCell colSpan={8} className="text-center py-8 text-muted-foreground">Loading…</TableCell></TableRow>
-              ) : visible.length === 0 ? (
+              ) : total === 0 ? (
                 <TableRow><TableCell colSpan={8} className="text-center py-8 text-muted-foreground">No complaints logged.</TableCell></TableRow>
               ) : (
                 visible.map((r) => (
@@ -276,6 +281,7 @@ const ComplaintPage = () => {
               )}
             </TableBody>
           </Table>
+          <ListPagination page={page} totalPages={totalPages} total={total} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} />
         </CardContent>
       </Card>
 

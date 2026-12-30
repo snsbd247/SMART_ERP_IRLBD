@@ -9,12 +9,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { Truck, Plus, LogOut } from "lucide-react";
+import { ListPagination } from "@/components/sales-workflow/ListPagination";
+import { useServerPagedRows, type ServerFilter } from "@/hooks/use-server-paged-rows";
 import { checkInVehicle, checkOutVehicle, type VehicleLog } from "@/lib/security-api";
 
 const VehicleLogPage = () => {
   const { toast } = useToast();
-  const [rows, setRows] = useState<VehicleLog[]>([]);
-  const [loading, setLoading] = useState(true);
   const [onlyInside, setOnlyInside] = useState(true);
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -33,22 +33,21 @@ const VehicleLogPage = () => {
     remarks: "",
   });
 
-  const load = async () => {
-    setLoading(true);
-    const { data } = await dataClient
-      .from("vehicle_logs" as any)
-      .select("*")
-      .order("in_at", { ascending: false })
-      .limit(200);
-    setRows((data || []) as any);
-    setLoading(false);
-  };
+  // One page at a time, and "inside now" is asked of the database, so the log
+  // no longer stops at the two hundredth entry.
+  const listFilters = useMemo<ServerFilter[]>(
+    () => (onlyInside ? [{ col: "status", op: "eq", val: "in" }] : []),
+    [onlyInside],
+  );
 
-  useEffect(() => {
-    load();
-  }, []);
-
-  const visible = useMemo(() => (onlyInside ? rows.filter((r) => r.status === "in") : rows), [rows, onlyInside]);
+  const {
+    paged: visible, page, setPage, pageSize, setPageSize, totalPages, total, loading, refresh: load,
+  } = useServerPagedRows<VehicleLog>({
+    table: "vehicle_logs",
+    orderBy: [{ col: "in_at", ascending: false }],
+    filters: listFilters,
+    initialPageSize: 50,
+  });
   const setField = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
 
   const handleCheckIn = async () => {
@@ -125,7 +124,7 @@ const VehicleLogPage = () => {
           <TableBody>
             {loading ? (
               <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground">Loading…</TableCell></TableRow>
-            ) : visible.length === 0 ? (
+            ) : total === 0 ? (
               <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground">No vehicles recorded</TableCell></TableRow>
             ) : visible.map((r) => (
               <TableRow key={r.id}>
@@ -149,6 +148,7 @@ const VehicleLogPage = () => {
             ))}
           </TableBody>
         </Table>
+        <ListPagination page={page} totalPages={totalPages} total={total} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} />
       </CardContent></Card>
 
       <Dialog open={open} onOpenChange={setOpen}>

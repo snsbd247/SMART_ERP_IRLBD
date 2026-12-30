@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { dataClient } from "@/integrations/data/client";
 import { Button } from "@/components/ui/button";
@@ -8,30 +8,36 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, FileText, Search, Eye } from "lucide-react";
+import { ListPagination } from "@/components/sales-workflow/ListPagination";
+import { useServerPagedRows, type ServerFilter } from "@/hooks/use-server-paged-rows";
+import { useDebounced } from "@/hooks/use-debounced";
 
 const STATUSES = ["all", "draft", "submitted", "approved", "rejected", "partial_approved", "closed", "cancelled"];
 const statusVariant = (s: string): any =>
   s === "approved" ? "default" : s === "rejected" || s === "cancelled" ? "destructive" : s === "closed" ? "secondary" : "outline";
 
 const RequisitionsPage = () => {
-  const [rows, setRows] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("all");
+  const search = useDebounced(q);
 
-  const load = async () => {
-    setLoading(true);
-    let query = dataClient.from("purchase_requisitions" as any).select("*").order("created_at", { ascending: false }).limit(500);
-    if (status !== "all") query = query.eq("status", status);
-    const { data } = await query;
-    setRows((data || []) as any);
-    setLoading(false);
-  };
-  useEffect(() => { load(); }, [status]);
+  // The filters below are applied by the database, not the browser, so the
+  // list no longer stops at a fixed number of rows.
+  const serverFilters = useMemo<ServerFilter[]>(() => {
+    const list: ServerFilter[] = [];
+    if (status !== "all") list.push({ col: "status", op: "eq", val: status });
+    if (search.trim()) list.push({ col: "pr_no", op: "ilike", val: `%${search.trim()}%` });
+    return list;
+  }, [status, search]);
 
-  const filtered = rows.filter((r: any) =>
-    !q || r.pr_no?.toLowerCase().includes(q.toLowerCase()) || r.requested_by_name?.toLowerCase().includes(q.toLowerCase())
-  );
+  const { paged: filtered, page, setPage, pageSize, setPageSize, totalPages, total, loading } =
+    useServerPagedRows<any>({
+      table: "purchase_requisitions",
+      orderBy: [{ col: "created_at", ascending: false }],
+      filters: serverFilters,
+      initialPageSize: 50,
+    });
+
 
   return (
     <div className="p-6 space-y-4">
@@ -59,7 +65,7 @@ const RequisitionsPage = () => {
           </TableRow></TableHeader>
           <TableBody>
             {loading ? <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground">Loading…</TableCell></TableRow>
-            : filtered.length === 0 ? <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground">No requisitions</TableCell></TableRow>
+            : total === 0 ? <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground">No requisitions</TableCell></TableRow>
             : filtered.map((r: any) => (
               <TableRow key={r.id}>
                 <TableCell className="font-mono text-xs"><Link to={`/purchase/requisitions/${r.id}`} className="text-primary hover:underline">{r.pr_no}</Link></TableCell>
@@ -74,6 +80,7 @@ const RequisitionsPage = () => {
             ))}
           </TableBody>
         </Table>
+        <ListPagination page={page} totalPages={totalPages} total={total} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} />
       </CardContent></Card>
     </div>
   );

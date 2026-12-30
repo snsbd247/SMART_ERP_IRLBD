@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { swApi } from "@/lib/sales-workflow-api";
+import { dataClient } from "@/integrations/data/client";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -9,20 +10,43 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { toast } from "@/hooks/use-toast";
 import { Eye, Trash2 } from "lucide-react";
 import { ReportPrintFooter } from "@/components/reports/ReportPrintFooter";
-import { usePagedRows } from "@/hooks/use-paged-rows";
+import { useServerPagedList } from "@/hooks/use-server-paged-rows";
 import { ListPagination } from "@/components/sales-workflow/ListPagination";
 
 import { DateInput } from "@/components/ui/date-input";
 export default function TdsRegisterPage() {
-  const [rows, setRows] = useState<any[]>([]);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const { paged, page, setPage, pageSize, setPageSize, totalPages, total } = usePagedRows(rows);
+  const [totalTds, setTotalTds] = useState(0);
 
-  const load = () => swApi.listTds({ from, to }).then(({ data }) => { setRows(data || []); setSelected(new Set()); });
-  useEffect(() => { load(); }, [from, to]);
-  const totalTds = rows.reduce((s, r) => s + Number(r.tds_amount || 0), 0);
+  // One page of entries at a time, each hydrated with its invoice and
+  // customer.
+  const {
+    paged, page, setPage, pageSize, setPageSize, totalPages, total, refresh,
+  } = useServerPagedList<any>({
+    load: ({ limit, offset }) => swApi.listTds({ from, to, limit, offset }) as any,
+    deps: [from, to],
+    initialPageSize: 50,
+  });
+
+  // The register total has to cover the whole date range, not the page on
+  // screen, so it is read separately — one numeric column, no embeds, which
+  // is a fraction of the cost of hydrating every row to add them up.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      let q = dataClient.from("tds_entries").select("tds_amount");
+      if (from) q = q.gte("created_at", from);
+      if (to) q = q.lte("created_at", to);
+      const { data } = await q;
+      if (!cancelled) setTotalTds(((data as any[]) || []).reduce((s, r) => s + Number(r.tds_amount || 0), 0));
+    })();
+    return () => { cancelled = true; };
+  }, [from, to]);
+
+  const load = async () => { setSelected(new Set()); await refresh(); };
+  useEffect(() => { setSelected(new Set()); }, [from, to]);
 
   const toggle = (id: string) => {
     setSelected((prev) => {
@@ -98,7 +122,7 @@ export default function TdsRegisterPage() {
                 </TableCell>
               </TableRow>
             ))}
-            {rows.length === 0 && <TableRow><TableCell colSpan={8} className="text-center py-8 text-muted-foreground">No TDS entries</TableCell></TableRow>}
+            {total === 0 && <TableRow><TableCell colSpan={8} className="text-center py-8 text-muted-foreground">No TDS entries</TableCell></TableRow>}
           </TableBody>
         </Table>
         <ListPagination page={page} totalPages={totalPages} total={total} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} />

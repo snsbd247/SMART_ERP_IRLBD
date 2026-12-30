@@ -11,24 +11,25 @@ import { Plus, Trash2 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { RowActions } from "@/components/sales-workflow/RowActions";
 import { PrintVatChallan } from "@/components/sales-workflow/SalesWorkflowPrints";
-import { usePagedRows } from "@/hooks/use-paged-rows";
+import { useServerPagedList } from "@/hooks/use-server-paged-rows";
 import { ListPagination } from "@/components/sales-workflow/ListPagination";
 
 export default function VatChallansPage() {
-  const [rows, setRows] = useState<any[]>([]);
   const [q, setQ] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const { paged, page, setPage, pageSize, setPageSize, totalPages, total } = usePagedRows(rows);
 
-  const load = async () => {
-    // listVatChallansFull() hydrates items (needed by the row Print button)
-    // with a couple of bulk IN-list queries, instead of the old N+1 pattern
-    // of calling getVatChallan() once per row.
-    const { data } = await swApi.listVatChallansFull({ q });
-    setRows(data || []);
-    setSelected(new Set());
-  };
-  useEffect(() => { load(); }, [q]);
+  // One page of challans at a time. listVatChallansFull() hydrates each
+  // row's items (needed by the row Print button) with bulk IN-list queries,
+  // which now cover the page rather than the whole register.
+  const {
+    paged, page, setPage, pageSize, setPageSize, totalPages, total, refresh,
+  } = useServerPagedList<any>({
+    load: ({ limit, offset }) => swApi.listVatChallansFull({ q, limit, offset }) as any,
+    deps: [q],
+    initialPageSize: 50,
+  });
+  const load = async () => { setSelected(new Set()); await refresh(); };
+  useEffect(() => { setSelected(new Set()); }, [q]);
 
   const toggle = (id: string) => {
     setSelected((prev) => {
@@ -102,7 +103,7 @@ export default function VatChallansPage() {
                 </TableCell>
               </TableRow>
             ))}
-            {rows.length === 0 && <TableRow><TableCell colSpan={9} className="text-center py-8 text-muted-foreground">No VAT challans</TableCell></TableRow>}
+            {total === 0 && <TableRow><TableCell colSpan={9} className="text-center py-8 text-muted-foreground">No VAT challans</TableCell></TableRow>}
           </TableBody>
         </Table>
         <ListPagination page={page} totalPages={totalPages} total={total} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} />

@@ -16,6 +16,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { Wrench, Plus, Play, CheckCircle2, Printer } from "lucide-react";
+import { ListPagination } from "@/components/sales-workflow/ListPagination";
+import { useServerPagedRows, type ServerFilter } from "@/hooks/use-server-paged-rows";
+import { useDebounced } from "@/hooks/use-debounced";
 import {
   createMaintenanceLog,
   getMaintenanceLog,
@@ -45,12 +48,12 @@ const emptyPart = (): PartLine => ({ description: "", uom: "", qty: "", unit_cos
 
 const MaintenanceLogPage = () => {
   const { toast } = useToast();
-  const [rows, setRows] = useState<MaintenanceLog[]>([]);
+  const [maintStats, setMaintStats] = useState({ open: 0, downtime: 0, cost: 0 });
   const [assets, setAssets] = useState<AssetRow[]>([]);
   const [due, setDue] = useState<MaintenanceSchedule[]>([]);
-  const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState("all");
   const [search, setSearch] = useState("");
+  const term = useDebounced(search);
 
   const [createOpen, setCreateOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -78,38 +81,53 @@ const MaintenanceLogPage = () => {
   });
   const [parts, setParts] = useState<PartLine[]>([emptyPart()]);
 
-  const load = async () => {
-    setLoading(true);
-    const [{ data: logs }, { data: assetRows }] = await Promise.all([
-      dataClient.from("maintenance_logs" as any).select("*").order("created_at", { ascending: false }).limit(300),
+  const loadLookups = async () => {
+    const [{ data: assetRows }] = await Promise.all([
       dataClient.from("fixed_assets" as any).select("id,asset_code,asset_name").order("asset_code").limit(1000),
     ]);
-    setRows((logs || []) as any);
     setAssets((assetRows || []) as any);
     try {
       setDue(await listDueSchedules());
     } catch {
       setDue([]);
     }
-    setLoading(false);
   };
 
-  useEffect(() => { load(); }, []);
-
-  const visible = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return rows.filter((r) => {
-      if (statusFilter !== "all" && r.status !== statusFilter) return false;
-      if (!q) return true;
-      return `${r.log_no} ${r.machine_name || ""} ${r.department || ""} ${r.problem || ""}`.toLowerCase().includes(q);
+  // The cards cover every log, not the page on screen, so they are read
+  // separately with only the columns they add up.
+  const loadStats = async () => {
+    const { data } = await dataClient.from("maintenance_logs" as any).select("status,downtime_minutes,parts_cost,labour_cost");
+    const all = ((data as any[]) || []);
+    setMaintStats({
+      open: all.filter((r) => r.status === "open" || r.status === "in_progress").length,
+      downtime: all.reduce((s, r) => s + Number(r.downtime_minutes || 0), 0),
+      cost: all.reduce((s, r) => s + Number(r.parts_cost || 0) + Number(r.labour_cost || 0), 0),
     });
-  }, [rows, statusFilter, search]);
+  };
 
-  const stats = useMemo(() => ({
-    open: rows.filter((r) => r.status === "open" || r.status === "in_progress").length,
-    downtime: rows.reduce((s, r) => s + Number(r.downtime_minutes || 0), 0),
-    cost: rows.reduce((s, r) => s + Number(r.parts_cost || 0) + Number(r.labour_cost || 0), 0),
-  }), [rows]);
+  useEffect(() => { loadLookups(); loadStats(); }, []);
+
+  // The status and the search are applied by the database, so the list no
+  // longer stops at a fixed number of rows.
+  const listFilters = useMemo<ServerFilter[]>(() => {
+    const list: ServerFilter[] = [];
+    if (statusFilter !== "all") list.push({ col: "status", op: "eq", val: statusFilter });
+    if (term.trim()) list.push({ col: "log_no", op: "ilike", val: `%${term.trim()}%` });
+    return list;
+  }, [statusFilter, term]);
+
+  const {
+    paged: visible, page, setPage, pageSize, setPageSize, totalPages, total, loading, refresh: refreshList,
+  } = useServerPagedRows<MaintenanceLog>({
+    table: "maintenance_logs",
+    orderBy: [{ col: "created_at", ascending: false }],
+    filters: listFilters,
+    initialPageSize: 50,
+  });
+
+  const load = async () => { await Promise.all([loadLookups(), loadStats(), refreshList()]); };
+
+  const stats = maintStats;
 
   const setField = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -257,7 +275,7 @@ const MaintenanceLogPage = () => {
       )}
 
       <div className="flex flex-wrap gap-2">
-        <Input className="max-w-xs" placeholder="Search number, machine or problem" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <Input className="max-w-xs" placeholder="Search log #" value={search} onChange={(e) => setSearch(e.target.value)} />
         <Select value={statusFilter} onValueChange={setStatusFilter}>
           <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -288,7 +306,7 @@ const MaintenanceLogPage = () => {
             <TableBody>
               {loading ? (
                 <TableRow><TableCell colSpan={8} className="text-center py-8 text-muted-foreground">Loading…</TableCell></TableRow>
-              ) : visible.length === 0 ? (
+              ) : total === 0 ? (
                 <TableRow><TableCell colSpan={8} className="text-center py-8 text-muted-foreground">No maintenance logs yet.</TableCell></TableRow>
               ) : (
                 visible.map((r) => (
@@ -306,6 +324,7 @@ const MaintenanceLogPage = () => {
               )}
             </TableBody>
           </Table>
+          <ListPagination page={page} totalPages={totalPages} total={total} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} />
         </CardContent>
       </Card>
 

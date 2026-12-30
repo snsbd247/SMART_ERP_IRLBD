@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { dataClient } from "@/integrations/data/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBranch } from "@/contexts/BranchContext";
@@ -17,6 +17,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, ClipboardCheck } from "lucide-react";
+import { ListPagination } from "@/components/sales-workflow/ListPagination";
+import { useServerPagedRows } from "@/hooks/use-server-paged-rows";
 import { useCurrency } from "@/contexts/CurrencyContext";
 
 import { DateInput } from "@/components/ui/date-input";
@@ -43,11 +45,9 @@ const StockAdjustmentPage = () => {
   const { userBranchId } = useBranch();
   const { toast } = useToast();
   const { fc } = useCurrency();
-  const [adjustments, setAdjustments] = useState<Adjustment[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [warehouses, setWarehouses] = useState<WH[]>([]);
   const [stockGroups, setStockGroups] = useState<StockGroup[]>([]);
-  const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -61,26 +61,38 @@ const StockAdjustmentPage = () => {
   const [formReason, setFormReason] = useState("");
   const [formNotes, setFormNotes] = useState("");
 
-  const fetchData = async () => {
-    setLoading(true);
-    const [aRes, pRes, wRes, sgRes] = await Promise.all([
-      dataClient.from("stock_adjustments" as any).select("*").order("created_at", { ascending: false }).limit(200),
+  // One page of adjustments at a time, read by the database rather than the
+  // whole table; the product name is filled in from the lookup below.
+  const {
+    paged: adjustmentRows, page, setPage, pageSize, setPageSize, totalPages, total, loading, refresh,
+  } = useServerPagedRows<Adjustment>({
+    table: "stock_adjustments",
+    orderBy: [{ col: "created_at", ascending: false }],
+    initialPageSize: 50,
+  });
+
+  const adjustments = useMemo(
+    () => adjustmentRows.map((a: any) => ({
+      ...a,
+      product_name: products.find((p) => p.id === a.product_id)?.product_name,
+    })),
+    [adjustmentRows, products],
+  );
+
+  const loadLookups = async () => {
+    const [pRes, wRes, sgRes] = await Promise.all([
       dataClient.from("item_master").select("id, item_name, item_code, cost_price, stock_group_id").eq("status", "active"),
       dataClient.from("warehouses" as any).select("id, name, code").eq("is_active", 1),
       (dataClient.from as any)("stock_groups").select("id, name").eq("is_active", true).order("name"),
     ]);
-    const prods = (pRes.data || []).map((i: any) => ({ id: i.id, product_name: i.item_name, product_code: i.item_code, cost_price: i.cost_price, stock_group_id: i.stock_group_id })) as Product[];
-    setProducts(prods);
+    setProducts((pRes.data || []).map((i: any) => ({ id: i.id, product_name: i.item_name, product_code: i.item_code, cost_price: i.cost_price, stock_group_id: i.stock_group_id })) as Product[]);
     setWarehouses((wRes.data || []) as any);
     setStockGroups((sgRes.data || []) as any);
-    setAdjustments((aRes.data || []).map((a: any) => ({
-      ...a,
-      product_name: prods.find((p) => p.id === a.product_id)?.product_name,
-    })));
-    setLoading(false);
   };
 
-  useEffect(() => { fetchData(); }, []);
+  const fetchData = async () => { await Promise.all([loadLookups(), refresh()]); };
+
+  useEffect(() => { loadLookups(); }, []);
 
   const qty = parseFloat(formQty) || 0;
   const cost = parseFloat(formCost) || 0;
@@ -204,7 +216,7 @@ const StockAdjustmentPage = () => {
           <TableBody>
             {loading ? (
               <TableRow><TableCell colSpan={9} className="text-center text-muted-foreground">Loading...</TableCell></TableRow>
-            ) : adjustments.length === 0 ? (
+            ) : total === 0 ? (
               <TableRow><TableCell colSpan={9} className="text-center text-muted-foreground">No adjustments yet</TableCell></TableRow>
             ) : adjustments.map((a) => (
               <TableRow key={a.id}>
@@ -233,6 +245,7 @@ const StockAdjustmentPage = () => {
             ))}
           </TableBody>
         </Table>
+        <ListPagination page={page} totalPages={totalPages} total={total} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} />
       </CardContent></Card>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>

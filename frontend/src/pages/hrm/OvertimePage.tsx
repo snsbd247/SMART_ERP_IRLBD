@@ -11,6 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { Plus, CheckCircle, Upload } from "lucide-react";
+import { ListPagination } from "@/components/sales-workflow/ListPagination";
+import { useServerPagedRows } from "@/hooks/use-server-paged-rows";
 import { BulkImportDialog } from "@/components/hrm/BulkImportDialog";
 
 import { DateInput } from "@/components/ui/date-input";
@@ -21,21 +23,29 @@ export default function OvertimePage() {
   const { hasPermission, user } = useAuth();
   const canManage = hasPermission("hrm", "can_add");
   const [employees, setEmployees] = useState<Employee[]>([]);
-  const [records, setRecords] = useState<OvertimeRecord[]>([]);
   const [dialog, setDialog] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [form, setForm] = useState({ employee_id: "", date: new Date().toISOString().split("T")[0], hours: 0 });
 
-  const fetchData = useCallback(async () => {
-    const [empRes, otRes] = await Promise.all([
-      dataClient.from("employees" as any).select("id, employee_code, first_name, last_name").eq("status", "active"),
-      dataClient.from("overtime_records" as any).select("*").order("date", { ascending: false }).limit(100),
-    ]);
-    if (empRes.data) setEmployees(empRes.data as any);
-    if (otRes.data) setRecords(otRes.data as any);
+  // The record list is read one page at a time by the database.
+  const {
+    paged: records, page, setPage, pageSize, setPageSize, totalPages, total, refresh: refreshRecords,
+  } = useServerPagedRows<OvertimeRecord>({
+    table: "overtime_records",
+    orderBy: [{ col: "date", ascending: false }],
+    initialPageSize: 50,
+  });
+
+  const loadEmployees = useCallback(async () => {
+    const { data } = await dataClient.from("employees" as any).select("id, employee_code, first_name, last_name").eq("status", "active");
+    if (data) setEmployees(data as any);
   }, []);
 
-  useEffect(() => { fetchData(); }, [fetchData]);
+  const fetchData = useCallback(async () => {
+    await Promise.all([loadEmployees(), refreshRecords()]);
+  }, [loadEmployees, refreshRecords]);
+
+  useEffect(() => { loadEmployees(); }, [loadEmployees]);
 
   const save = async () => {
     if (!form.employee_id || form.hours <= 0) { toast.error("Select employee and enter hours"); return; }
@@ -90,9 +100,10 @@ export default function OvertimePage() {
                   )}
                 </TableRow>
               ))}
-              {records.length === 0 && <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">No overtime records</TableCell></TableRow>}
+              {total === 0 && <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">No overtime records</TableCell></TableRow>}
             </TableBody>
           </Table>
+          <ListPagination page={page} totalPages={totalPages} total={total} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} />
         </CardContent>
       </Card>
 

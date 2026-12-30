@@ -15,6 +15,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { FlaskConical, Plus, Printer, Trash2 } from "lucide-react";
+import { ListPagination } from "@/components/sales-workflow/ListPagination";
+import { useServerPagedRows, type ServerFilter } from "@/hooks/use-server-paged-rows";
 import {
   createQcInspection,
   getQcInspection,
@@ -54,9 +56,7 @@ const emptyParam = (): ParamDraft => ({
 
 const QcInspectionPage = () => {
   const { toast } = useToast();
-  const [rows, setRows] = useState<QcInspection[]>([]);
   const [items, setItems] = useState<Item[]>([]);
-  const [loading, setLoading] = useState(true);
   const [resultFilter, setResultFilter] = useState("all");
 
   const [createOpen, setCreateOpen] = useState(false);
@@ -83,23 +83,30 @@ const QcInspectionPage = () => {
   const [detail, setDetail] = useState<QcInspectionDetail | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
 
-  const load = async () => {
-    setLoading(true);
-    const [{ data: insp }, { data: itemRows }] = await Promise.all([
-      dataClient.from("qc_inspections" as any).select("*").order("created_at", { ascending: false }).limit(200),
-      dataClient.from("item_master" as any).select("id,item_code,item_name").order("item_name").limit(1000),
-    ]);
-    setRows((insp || []) as any);
-    setItems((itemRows || []) as any);
-    setLoading(false);
-  };
-
-  useEffect(() => { load(); }, []);
-
-  const visible = useMemo(
-    () => (resultFilter === "all" ? rows : rows.filter((r) => r.result === resultFilter)),
-    [rows, resultFilter],
+  // One page of inspections at a time, with the result filter applied by the
+  // database, so the list no longer stops at the two hundredth inspection.
+  const listFilters = useMemo<ServerFilter[]>(
+    () => (resultFilter === "all" ? [] : [{ col: "result", op: "eq", val: resultFilter }]),
+    [resultFilter],
   );
+
+  const {
+    paged: visible, page, setPage, pageSize, setPageSize, totalPages, total, loading, refresh,
+  } = useServerPagedRows<QcInspection>({
+    table: "qc_inspections",
+    orderBy: [{ col: "created_at", ascending: false }],
+    filters: listFilters,
+    initialPageSize: 50,
+  });
+
+  const loadItems = async () => {
+    const { data } = await dataClient.from("item_master" as any)
+      .select("id,item_code,item_name").order("item_name").limit(1000);
+    setItems((data || []) as any);
+  };
+  const load = async () => { await Promise.all([loadItems(), refresh()]); };
+
+  useEffect(() => { loadItems(); }, []);
   const itemLabel = (id: string | null) => {
     if (!id) return "—";
     const it = items.find((i) => i.id === id);
@@ -226,7 +233,7 @@ const QcInspectionPage = () => {
           <TableBody>
             {loading ? (
               <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground">Loading…</TableCell></TableRow>
-            ) : visible.length === 0 ? (
+            ) : total === 0 ? (
               <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground">No inspections yet</TableCell></TableRow>
             ) : visible.map((r) => (
               <TableRow key={r.id} className="cursor-pointer" onClick={() => openDetail(r.id)}>
@@ -244,6 +251,7 @@ const QcInspectionPage = () => {
             ))}
           </TableBody>
         </Table>
+        <ListPagination page={page} totalPages={totalPages} total={total} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} />
       </CardContent></Card>
 
       {/* create */}

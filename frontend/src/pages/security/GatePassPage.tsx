@@ -11,6 +11,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, DoorOpen, LogIn, LogOut, Printer, Trash2 } from "lucide-react";
+import { ListPagination } from "@/components/sales-workflow/ListPagination";
+import { useServerPagedRows, type ServerFilter } from "@/hooks/use-server-paged-rows";
 import { DocumentCode } from "@/components/common/DocumentCode";
 import {
   GATE_PASS_TYPES,
@@ -50,8 +52,6 @@ const emptyLine = (): LineDraft => ({ description: "", uom: "", qty: "", remarks
 
 const GatePassPage = () => {
   const { toast } = useToast();
-  const [rows, setRows] = useState<GatePass[]>([]);
-  const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<string>("all");
 
   const [createOpen, setCreateOpen] = useState(false);
@@ -78,25 +78,21 @@ const GatePassPage = () => {
   const [returns, setReturns] = useState<Record<string, string>>({});
   const [acting, setActing] = useState(false);
 
-  const load = async () => {
-    setLoading(true);
-    const { data } = await dataClient
-      .from("gate_passes" as any)
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(200);
-    setRows((data || []) as any);
-    setLoading(false);
-  };
-
-  useEffect(() => {
-    load();
-  }, []);
-
-  const visible = useMemo(
-    () => (statusFilter === "all" ? rows : rows.filter((r) => r.status === statusFilter)),
-    [rows, statusFilter],
+  // One page of passes at a time, with the status filter applied by the
+  // database, so the list no longer stops at the two hundredth pass.
+  const listFilters = useMemo<ServerFilter[]>(
+    () => (statusFilter === "all" ? [] : [{ col: "status", op: "eq", val: statusFilter }]),
+    [statusFilter],
   );
+
+  const {
+    paged: visible, page, setPage, pageSize, setPageSize, totalPages, total, loading, refresh: load,
+  } = useServerPagedRows<GatePass>({
+    table: "gate_passes",
+    orderBy: [{ col: "created_at", ascending: false }],
+    filters: listFilters,
+    initialPageSize: 50,
+  });
 
   const setField = (key: string, value: string) => setForm((f) => ({ ...f, [key]: value }));
   const setLine = (i: number, key: keyof LineDraft, value: string) =>
@@ -242,7 +238,7 @@ const GatePassPage = () => {
           <TableBody>
             {loading ? (
               <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground">Loading…</TableCell></TableRow>
-            ) : visible.length === 0 ? (
+            ) : total === 0 ? (
               <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground">No gate passes yet</TableCell></TableRow>
             ) : visible.map((r) => (
               <TableRow key={r.id} className="cursor-pointer" onClick={() => openDetail(r.id)}>
@@ -258,6 +254,7 @@ const GatePassPage = () => {
             ))}
           </TableBody>
         </Table>
+        <ListPagination page={page} totalPages={totalPages} total={total} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} />
       </CardContent></Card>
 
       {/* create */}

@@ -7,26 +7,34 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "@/hooks/use-toast";
 import { Trash2 } from "lucide-react";
-import { usePagedRows } from "@/hooks/use-paged-rows";
+import { useServerPagedList } from "@/hooks/use-server-paged-rows";
 import { ListPagination } from "@/components/sales-workflow/ListPagination";
 
 import { DateInput } from "@/components/ui/date-input";
 export default function CustomerReceivePage() {
   const [rows, setRows] = useState<any[]>([]);
-  const [history, setHistory] = useState<any[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [historySelected, setHistorySelected] = useState<Set<string>>(new Set());
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [receiver, setReceiver] = useState("");
-  const { paged: historyPaged, page, setPage, pageSize, setPageSize, totalPages, total } = usePagedRows(history);
+
+  // The receive history only grows, so it is read one page at a time. The
+  // list above it is the work queue — the DCs still awaiting a receive — and
+  // stays whole, since it is meant to be emptied.
+  const {
+    paged: historyPaged, page, setPage, pageSize, setPageSize, totalPages, total,
+    refresh: refreshHistory,
+  } = useServerPagedList<any>({
+    load: ({ limit, offset }) => swApi.listCustomerReceives({ limit, offset }) as any,
+    initialPageSize: 50,
+  });
 
   const load = async () => {
     const { data } = await swApi.listDeliveryChallans({ status: "delivered" });
     setRows(data || []);
-    const { data: h } = await swApi.listCustomerReceives();
-    setHistory(h || []);
     setSelected(new Set());
     setHistorySelected(new Set());
+    await refreshHistory();
   };
   useEffect(() => { load(); }, []);
 
@@ -72,7 +80,7 @@ export default function CustomerReceivePage() {
   const removeSelectedHistory = async () => {
     if (!confirm(`Delete ${historySelected.size} selected receive entr${historySelected.size === 1 ? "y" : "ies"}? Linked DC(s) will revert to delivered.`)) return;
     for (const id of historySelected) {
-      const rec = history.find((h) => h.id === id);
+      const rec = historyPaged.find((h) => h.id === id);
       if (rec) await swApi.deleteCustomerReceive(rec.id, rec.delivery_challan_id);
     }
     toast({ title: `${historySelected.size} receive entr${historySelected.size === 1 ? "y" : "ies"} deleted` });
@@ -133,7 +141,7 @@ export default function CustomerReceivePage() {
                 </TableCell>
               </TableRow>
             ))}
-            {history.length === 0 && <TableRow><TableCell colSpan={7} className="text-center py-6 text-muted-foreground">No receive history</TableCell></TableRow>}
+            {total === 0 && <TableRow><TableCell colSpan={7} className="text-center py-6 text-muted-foreground">No receive history</TableCell></TableRow>}
           </TableBody>
         </Table>
         <ListPagination page={page} totalPages={totalPages} total={total} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} />

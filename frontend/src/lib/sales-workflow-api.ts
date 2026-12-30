@@ -13,6 +13,34 @@ async function audit(module: string, action: "create" | "update", record: any, d
   } catch { /* non-blocking */ }
 }
 
+/**
+ * One window of a list query, plus how many rows match it in all.
+ *
+ * `build` is called twice — once for the page of rows, once for the count — so
+ * the total can never drift from the filters the rows were read with. Called
+ * without a limit it behaves exactly as these lists did before: every row, and
+ * no count query, which leaves the callers that still read the whole list
+ * (exports, pickers) untouched.
+ */
+async function pagedList(build: () => any, filters: any) {
+  const limit = filters?.limit;
+  if (limit == null) {
+    const res = await build();
+    const rows = (res?.data as any[]) || [];
+    return { data: rows, error: res?.error ?? null, count: rows.length };
+  }
+  const offset = Number(filters.offset || 0);
+  const [rowRes, countRes] = await Promise.all([
+    build().range(offset, offset + Number(limit) - 1),
+    build().count(),
+  ]);
+  return {
+    data: ((rowRes?.data as any[]) || []),
+    error: rowRes?.error ?? null,
+    count: countRes?.error ? 0 : Number(countRes?.count ?? 0),
+  };
+}
+
 // Helper to fetch the next document number from the number_sequences table.
 async function nextNumber(prefix: string) {
   const year = new Date().getFullYear();
@@ -150,13 +178,15 @@ export const swApi = {
    * pattern of calling getPO() once per row.
    */
   async listPOsFull(filters: any = {}) {
-    let q = dataClient.from("purchase_orders").select("*").is("deleted_at", null).order("po_date", { ascending: false });
-    if (filters.customer_id) q = q.eq("customer_id", filters.customer_id);
-    if (filters.status) q = q.eq("status", filters.status);
-    if (filters.q) q = q.ilike("po_number", `%${filters.q}%`);
-    const { data: pos, error } = await q;
-    const rows = (pos as any[]) || [];
-    if (error || rows.length === 0) return { data: rows, error };
+    const build = () => {
+      let q = dataClient.from("purchase_orders").select("*").is("deleted_at", null).order("po_date", { ascending: false });
+      if (filters.customer_id) q = q.eq("customer_id", filters.customer_id);
+      if (filters.status) q = q.eq("status", filters.status);
+      if (filters.q) q = q.ilike("po_number", `%${filters.q}%`);
+      return q;
+    };
+    const { data: rows, error, count } = await pagedList(build, filters);
+    if (error || rows.length === 0) return { data: rows, error, count };
 
     const ids = rows.map((r) => r.id);
     const customerIds = [...new Set(rows.map((r) => r.customer_id).filter(Boolean))];
@@ -192,6 +222,7 @@ export const swApi = {
         items: (itemsByPo.get(r.id) || []).sort((a: any, b: any) => (a.sort_order || 0) - (b.sort_order || 0)),
       })),
       error: null,
+      count,
     };
   },
   async getPO(id: string) {
@@ -298,13 +329,15 @@ export const swApi = {
    * Challans list page, which also needs items for its per-row Print button.
    */
   async listVatChallansFull(filters: any = {}) {
-    let q = dataClient.from("vat_challans").select("*").is("deleted_at", null).order("challan_date", { ascending: false });
-    if (filters.customer_id) q = q.eq("customer_id", filters.customer_id);
-    if (filters.status) q = q.eq("status", filters.status);
-    if (filters.q) q = q.ilike("challan_number", `%${filters.q}%`);
-    const { data: challans, error } = await q;
-    const rows = (challans as any[]) || [];
-    if (error || rows.length === 0) return { data: rows, error };
+    const build = () => {
+      let q = dataClient.from("vat_challans").select("*").is("deleted_at", null).order("challan_date", { ascending: false });
+      if (filters.customer_id) q = q.eq("customer_id", filters.customer_id);
+      if (filters.status) q = q.eq("status", filters.status);
+      if (filters.q) q = q.ilike("challan_number", `%${filters.q}%`);
+      return q;
+    };
+    const { data: rows, error, count } = await pagedList(build, filters);
+    if (error || rows.length === 0) return { data: rows, error, count };
 
     const ids = rows.map((r) => r.id);
     const customerIds = [...new Set(rows.map((r) => r.customer_id).filter(Boolean))];
@@ -344,6 +377,7 @@ export const swApi = {
         items: (itemsByChallanId.get(r.id) || []).sort((a: any, b: any) => (a.sort_order || 0) - (b.sort_order || 0)),
       })),
       error: null,
+      count,
     };
   },
   async getPoAvailability(poId: string) {
@@ -440,11 +474,14 @@ export const swApi = {
 
   // -------- Delivery Challans --------
   async listDeliveryChallans(filters: any = {}) {
-    let q = dataClient.from("delivery_challans").select("*, customer:customers(id,name), product:item_master(name:item_name,sku:item_code), vat_challan:vat_challans(challan_number)").order("dc_date", { ascending: false });
-    if (filters.customer_id) q = q.eq("customer_id", filters.customer_id);
-    if (filters.status) q = q.eq("status", filters.status);
-    if (filters.q) q = q.ilike("dc_number", `%${filters.q}%`);
-    return q;
+    const build = () => {
+      let q = dataClient.from("delivery_challans").select("*, customer:customers(id,name), product:item_master(name:item_name,sku:item_code), vat_challan:vat_challans(challan_number)").order("dc_date", { ascending: false });
+      if (filters.customer_id) q = q.eq("customer_id", filters.customer_id);
+      if (filters.status) q = q.eq("status", filters.status);
+      if (filters.q) q = q.ilike("dc_number", `%${filters.q}%`);
+      return q;
+    };
+    return pagedList(build, filters);
   },
   async customerReceive(dcId: string, payload: any) {
     await dataClient.from("customer_receives").insert({ delivery_challan_id: dcId, ...payload });
@@ -468,13 +505,15 @@ export const swApi = {
   async listInvoicesFull(filters: any = {}) {
     // Plain columns only (no customer embed) — hydrated below via a bulk
     // query instead, for the same reliability reasons as listVatChallansFull.
-    let iq = dataClient.from("sales_invoices_v2").select("*").is("deleted_at", null).order("invoice_date", { ascending: false });
-    if (filters.customer_id) iq = iq.eq("customer_id", filters.customer_id);
-    if (filters.status) iq = iq.eq("status", filters.status);
-    if (filters.q) iq = iq.ilike("invoice_number", `%${filters.q}%`);
-    const { data: invoices, error } = await iq;
-    const rows = (invoices as any[]) || [];
-    if (error || rows.length === 0) return { data: rows, error };
+    const build = () => {
+      let iq = dataClient.from("sales_invoices_v2").select("*").is("deleted_at", null).order("invoice_date", { ascending: false });
+      if (filters.customer_id) iq = iq.eq("customer_id", filters.customer_id);
+      if (filters.status) iq = iq.eq("status", filters.status);
+      if (filters.q) iq = iq.ilike("invoice_number", `%${filters.q}%`);
+      return iq;
+    };
+    const { data: rows, error, count } = await pagedList(build, filters);
+    if (error || rows.length === 0) return { data: rows, error, count };
 
     const customerIds = [...new Set(rows.map((r) => r.customer_id).filter(Boolean))];
     const { data: customers } = customerIds.length
@@ -523,6 +562,7 @@ export const swApi = {
         tds_entries: tdsByInvoice.get(r.id) || [],
       })),
       error: null,
+      count,
     };
   },
   async getInvoice(id: string) {
@@ -695,10 +735,13 @@ export const swApi = {
     return { data: p, error: null };
   },
   async listTds(filters: any = {}) {
-    let q = dataClient.from("tds_entries").select("*, invoice:sales_invoices_v2(invoice_number, customer:customers(name))").order("created_at", { ascending: false });
-    if (filters.from) q = q.gte("created_at", filters.from);
-    if (filters.to) q = q.lte("created_at", filters.to);
-    return q;
+    const build = () => {
+      let q = dataClient.from("tds_entries").select("*, invoice:sales_invoices_v2(invoice_number, customer:customers(name))").order("created_at", { ascending: false });
+      if (filters.from) q = q.gte("created_at", filters.from);
+      if (filters.to) q = q.lte("created_at", filters.to);
+      return q;
+    };
+    return pagedList(build, filters);
   },
 
   // -------- Update / Delete helpers --------
@@ -782,11 +825,11 @@ export const swApi = {
     return { error };
   },
 
-  async listCustomerReceives() {
-    return dataClient.from("customer_receives").select("*, dc:delivery_challans(id,dc_number, customer:customers(name))").order("created_at", { ascending: false });
+  async listCustomerReceives(filters: any = {}) {
+    return pagedList(() => dataClient.from("customer_receives").select("*, dc:delivery_challans(id,dc_number, customer:customers(name))").order("created_at", { ascending: false }), filters);
   },
-  async listHoReceives() {
-    return dataClient.from("ho_receives").select("*, dc:delivery_challans(id,dc_number, customer:customers(name))").order("created_at", { ascending: false });
+  async listHoReceives(filters: any = {}) {
+    return pagedList(() => dataClient.from("ho_receives").select("*, dc:delivery_challans(id,dc_number, customer:customers(name))").order("created_at", { ascending: false }), filters);
   },
   async deleteCustomerReceive(id: string, dcId: string) {
     await dataClient.from("customer_receives").delete().eq("id", id);
