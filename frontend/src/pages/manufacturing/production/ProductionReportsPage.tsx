@@ -12,6 +12,8 @@ import { toast } from "sonner";
 
 type Row = Record<string, unknown>;
 
+const today = () => new Date().toISOString().split("T")[0];
+const monthStart = () => today().slice(0, 8) + "01";
 const err = (e: unknown) => toast.error(e instanceof Error ? e.message : "Could not load the report");
 const n = (v: unknown) => (v === null || v === undefined || v === "" ? "—" : Number(v).toLocaleString(undefined, { maximumFractionDigits: 3 }));
 const t = (v: unknown) => (v === null || v === undefined || v === "" ? "—" : String(v));
@@ -98,7 +100,11 @@ const ProductionReportsPage = () => {
   const [loading, setLoading] = useState(false);
   const [sections, setSections] = useState<ProdSection[]>([]);
   const [shifts, setShifts] = useState<ProdShift[]>([]);
-  const [filters, setFilters] = useState({ date_from: "", date_to: "", section_id: "", shift_id: "" });
+  // Default to the current month so a report never asks the server for every
+  // row ever recorded; the user can widen the range from the filter bar.
+  const [filters, setFilters] = useState({
+    date_from: monthStart(), date_to: today(), section_id: "", shift_id: "",
+  });
 
   const report = REPORTS.find((r) => r.id === tab)!;
 

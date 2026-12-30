@@ -37,6 +37,9 @@ class GenericTableController extends BaseController
         'sessions', 'migrations',
     ];
 
+    /** Largest number of rows one list request may return. */
+    private const MAX_LIMIT = 20000;
+
     private const ALLOWED_OPS = [
         'eq' => '=', 'neq' => '!=', 'gt' => '>', 'gte' => '>=',
         'lt' => '<', 'lte' => '<=', 'like' => 'LIKE', 'ilike' => 'ILIKE',
@@ -326,7 +329,11 @@ class GenericTableController extends BaseController
             $query->orderBy($realCol, strtolower((string) $dir) === 'desc' ? 'desc' : 'asc');
         }
 
-        if ($limit = (int) $request->query('limit')) $query->limit($limit);
+        // Hard ceiling so no request — crafted or accidental — can pull an
+        // unbounded table. 20000 is the largest limit any page asks for today,
+        // so no existing report loses rows.
+        $limit = (int) $request->query('limit');
+        $query->limit($limit > 0 ? min($limit, self::MAX_LIMIT) : self::MAX_LIMIT);
         if ($offset = (int) $request->query('offset')) $query->offset($offset);
 
         $rows = $query->get();
