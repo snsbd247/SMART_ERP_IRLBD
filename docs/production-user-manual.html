@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="bn"><head><meta charset="utf-8"><title>প্রোডাকশন মডিউল — ইউজার ম্যানুয়াল</title>
+<style>
+@page { size: A4; margin: 16mm 14mm 15mm 14mm; }
+body { font-family: "Nirmala UI","Shonar Bangla",sans-serif; font-size: 11pt; line-height: 1.75; color:#1a1a1a; }
+h1 { font-size: 21pt; text-align:center; margin:0 0 4px; color:#0b3d6b; }
+.sub { text-align:center; color:#555; font-size:10.5pt; margin-bottom:4px; }
+.meta { text-align:center; color:#777; font-size:9.5pt; border-bottom:2px solid #0b3d6b; padding-bottom:10px; margin-bottom:20px; }
+h2 { font-size:14pt; color:#0b3d6b; border-bottom:1px solid #c9d8e6; padding-bottom:5px; margin:24px 0 10px; page-break-after:avoid; }
+h3 { font-size:12pt; color:#14507f; margin:16px 0 6px; page-break-after:avoid; }
+table { width:100%; border-collapse:collapse; margin:10px 0 14px; font-size:10.3pt; page-break-inside:avoid; }
+th { background:#e8f0f7; border:1px solid #b9cde0; padding:6px 8px; text-align:left; color:#0b3d6b; }
+td { border:1px solid #cdd9e4; padding:6px 8px; vertical-align:top; }
+tr:nth-child(even) td { background:#fafcfe; }
+ul,ol { margin:6px 0 12px; padding-left:22px; }
+li { margin-bottom:5px; }
+.note { background:#fff8e6; border-left:4px solid #e0a800; padding:9px 12px; margin:10px 0 14px; font-size:10.5pt; page-break-inside:avoid; }
+.key { background:#eaf6ec; border-left:4px solid #2e7d32; padding:9px 12px; margin:10px 0 14px; font-size:10.5pt; page-break-inside:avoid; }
+.stop { background:#fdecea; border-left:4px solid #c62828; padding:9px 12px; margin:10px 0 14px; font-size:10.5pt; page-break-inside:avoid; }
+b { color:#0b3d6b; }
+code { font-family:"Consolas","Courier New",monospace; background:#f1f4f7; border:1px solid #dde4ea; border-radius:3px; padding:1px 5px; font-size:9.6pt; color:#0b3d6b; }
+.pb { page-break-before: always; }
+.toc td { border:none; padding:3px 8px; }
+.toc td:first-child { width:34px; color:#0b3d6b; font-weight:bold; }
+.step { background:#f6f9fc; border:1px solid #d7e3ee; border-radius:4px; padding:10px 14px; margin:10px 0 14px; page-break-inside:avoid; }
+.step ol { margin:0; padding-left:20px; }
+.path { color:#14507f; font-weight:bold; }
+.small { font-size:9.6pt; color:#666; }
+</style></head><body>
+
+<h1>প্রোডাকশন মডিউল</h1>
+<div class="sub">ইউজার ম্যানুয়াল — কে কী করবে, ধাপে ধাপে</div>
+<div class="sub">SMART ERP | IR Limited</div>
+<div class="meta">ডেভেলপার: Sync and Solutions IT &nbsp;·&nbsp; তারিখ: ৩০ ডিসেম্বর ২০২৬</div>
+
+<h2>এই বইটি কাদের জন্য</h2>
+<p>যিনি কম্পিউটারে কখনো কাজ করেননি, তিনিও যেন নিজের অংশটুকু বুঝে করতে পারেন — সেভাবে লেখা হয়েছে। নিজের দায়িত্ব অনুযায়ী অধ্যায় খুঁজে নিন:</p>
+
+<table class="toc">
+<tr><td>১</td><td>সবার জন্য — লগইন, স্ক্রিন চেনা, কিছু শব্দের মানে</td></tr>
+<tr><td>২</td><td>পুরো কাজের ধারা এক নজরে</td></tr>
+<tr><td>৩</td><td><b>শিফট ইনচার্জ</b> — শিফট শেষে উৎপাদন এন্ট্রি</td></tr>
+<tr><td>৪</td><td><b>প্রিন্টিং ইনচার্জ</b> — ফ্লোর থেকে মাল বুঝে নেওয়া</td></tr>
+<tr><td>৫</td><td><b>স্টোর কিপার</b> — ফিনিশড গুডস স্টোরে গ্রহণ</td></tr>
+<tr><td>৬</td><td><b>ম্যানেজার / জিএম</b> — রিপোর্ট দেখা ও প্রিন্ট</td></tr>
+<tr><td>৭</td><td><b>অ্যাডমিন</b> — প্রথমবার সেটআপ (মেশিন, মোল্ড, রাউট)</td></tr>
+<tr><td>৮</td><td>সাধারণ সমস্যা ও সমাধান</td></tr>
+</table>
+
+<h2>১. সবার জন্য</h2>
+
+<h3>১.১ সফটওয়্যারে ঢোকা (লগইন)</h3>
+<div class="step"><ol>
+<li>কম্পিউটারে ব্রাউজার (Google Chrome) খুলুন।</li>
+<li>উপরের ঠিকানার ঘরে লিখুন <code>erp.irlbd.com</code> — তারপর কী-বোর্ডের <b>Enter</b> চাপুন।</li>
+<li>আপনার <b>Username</b> ও <b>Password</b> লিখুন (অফিস থেকে দেওয়া হবে)।</li>
+<li><b>Sign In</b> বাটনে ক্লিক করুন।</li>
+</ol></div>
+<div class="stop"><b>সতর্কতা:</b> নিজের পাসওয়ার্ড কাউকে বলবেন না। আপনার নামে যে এন্ট্রি হবে, তার দায়িত্ব আপনার। কাজ শেষে ডান দিকের উপরে নিজের নামে ক্লিক করে <b>Logout</b> করুন, বিশেষ করে শেয়ার করা কম্পিউটারে।</div>
+
+<h3>১.২ মেনু খুঁজে পাওয়া</h3>
+<p>বাঁ পাশে লম্বা একটা মেনু আছে। সেখানে <span class="path">Manufacturing</span> লেখাটিতে ক্লিক করলে নিচে কয়েকটি লাইন খুলবে। আপনার যেটা দরকার সেটাতে ক্লিক করুন:</p>
+<table>
+<tr><th style="width:38%">মেনুর নাম</th><th>কে ব্যবহার করবেন</th></tr>
+<tr><td>Shift Production Entry</td><td>শিফট ইনচার্জ — শিফটের উৎপাদন লেখা</td></tr>
+<tr><td>Printing Receive</td><td>প্রিন্টিং ইনচার্জ — ফ্লোর থেকে মাল বুঝে নেওয়া</td></tr>
+<tr><td>Store Receive (FG)</td><td>স্টোর কিপার — ফিনিশড গুডস গ্রহণ</td></tr>
+<tr><td>Production Reports</td><td>ম্যানেজার, জিএম — হিসাব ও রিপোর্ট</td></tr>
+<tr><td>Production Setup</td><td>শুধু অ্যাডমিন — মেশিন, মোল্ড ইত্যাদি বসানো</td></tr>
+</table>
+<div class="note"><b>মনে রাখুন:</b> আপনি যে কাজের দায়িত্বে নেই, সেই মেনু আপনার স্ক্রিনে নাও থাকতে পারে। এটা সমস্যা নয় — নিরাপত্তার জন্যই এমন।</div>
+
+<h3>১.৩ কিছু শব্দের সহজ মানে</h3>
+<table>
+<tr><th style="width:27%">শব্দ</th><th>মানে</th></tr>
+<tr><td>Section (সেকশন)</td><td>ফ্লোরের একটি ভাগ, যেমন ব্লো মোল্ডিং বা ইনজেকশন। প্রতিটি সেকশনের অধীনে কিছু মেশিন থাকে।</td></tr>
+<tr><td>Shift (শিফট)</td><td>কাজের পালা — Day (দিন) বা Night (রাত)।</td></tr>
+<tr><td>Mould (মোল্ড)</td><td>যে ছাঁচ দিয়ে পণ্য তৈরি হয়।</td></tr>
+<tr><td>Cavity (ক্যাভিটি)</td><td>একটি মোল্ডে একসাথে কতটি পিস তৈরি হয়।</td></tr>
+<tr><td>Cycle Time (সাইকেল টাইম)</td><td>একবার মোল্ড চলতে কত সেকেন্ড লাগে।</td></tr>
+<tr><td>Target (টার্গেট)</td><td>সাইকেল টাইম ও চলার সময় হিসাব করে সিস্টেম নিজেই বের করে — এত সময়ে কত পিস হওয়ার কথা ছিল।</td></tr>
+<tr><td>Efficiency (দক্ষতা)</td><td>টার্গেটের কত ভাগ আসলে হয়েছে, শতকরায়।</td></tr>
+<tr><td>Good / Reject</td><td>ভালো পিস / নষ্ট পিস।</td></tr>
+<tr><td>Route (রাউট)</td><td>একটি পণ্য কোন কোন ধাপ পেরিয়ে তৈরি হয়। যেমন: শুধু মোল্ডিং, অথবা মোল্ডিং → প্রিন্টিং।</td></tr>
+<tr><td>BOM</td><td>একটি পণ্য বানাতে কী কী কাঁচামাল কত লাগে তার তালিকা।</td></tr>
+<tr><td>Draft (খসড়া)</td><td>লেখা হয়েছে, কিন্তু এখনো চূড়ান্ত হয়নি। এ অবস্থায় ঠিক করা বা মুছে ফেলা যায়।</td></tr>
+<tr><td>Approved (অনুমোদিত)</td><td>চূড়ান্ত হয়ে গেছে। এরপর আর বদলানো যাবে না।</td></tr>
+</table>
+
+<h3>১.৪ তিনটি বাটন, যা সব পেজে একই রকম কাজ করে</h3>
+<table>
+<tr><th style="width:24%">বাটন</th><th>কী হয়</th></tr>
+<tr><td><b>Save</b> / Save Receipt</td><td>আপনার লেখা জমা হয়, কিন্তু <b>Draft</b> অবস্থায়। স্টকে বা হিসাবে এখনো কিছু যায় না।</td></tr>
+<tr><td><b>Approve</b></td><td>চূড়ান্ত অনুমোদন। এখান থেকেই আসল হিসাব শুরু হয়।</td></tr>
+<tr><td><b>Cancel</b> / ট্র্যাশ আইকন</td><td>বাতিল বা মুছে ফেলা। শুধু Draft অবস্থায় সম্ভব।</td></tr>
+</table>
+<div class="key"><b>সবচেয়ে জরুরি কথা:</b> <b>Save</b> করা মানেই কাজ শেষ নয়। <b>Approve</b> না করা পর্যন্ত এন্ট্রি Draft-ই থাকবে। তাই কাজ শেষে তালিকায় দেখে নিন আপনার এন্ট্রিতে <b>Approved</b> লেখা আছে কি না।</div>
+
+<div class="pb"></div>
+<h2>২. পুরো কাজের ধারা এক নজরে</h2>
+<p>কারখানায় মাল যেভাবে হাত বদলায়, সফটওয়্যারেও ঠিক সেভাবেই এন্ট্রি হবে:</p>
+
+<table>
+<tr><th style="width:5%">ধাপ</th><th style="width:26%">কে করবেন</th><th style="width:30%">কোন মেনুতে</th><th>কী হবে</th></tr>
+<tr><td>১</td><td>মোল্ডিং সেকশন ইনচার্জ</td><td>Shift Production Entry</td><td>শিফট শেষে কোন মেশিনে কত পিস হলো তা লেখা</td></tr>
+<tr><td>২</td><td>প্রিন্টিং ইনচার্জ</td><td>Printing Receive</td><td>মোল্ডিং ফ্লোর থেকে পণ্য বুঝে নেওয়া</td></tr>
+<tr><td>৩</td><td>প্রিন্টিং ইনচার্জ</td><td>Shift Production Entry</td><td>প্রিন্ট শেষে কত পিস হলো তা লেখা</td></tr>
+<tr><td>৪</td><td>স্টোর কিপার</td><td>Store Receive (FG)</td><td>চূড়ান্ত পণ্য স্টোরে গ্রহণ</td></tr>
+<tr><td>৫</td><td>ম্যানেজার / জিএম</td><td>Production Reports</td><td>হিসাব দেখা ও প্রিন্ট</td></tr>
+</table>
+
+<div class="key"><b>কাঁচামাল কখন স্টক থেকে কাটবে?</b> ফ্লোরের এন্ট্রিতে (ধাপ ১ ও ৩) স্টকে কিছুই নড়ে না — ওটা শুধু উৎপাদনের হিসাব। স্টোর যখন ধাপ ৪-এ ফিনিশড গুডস <b>Approve</b> করবে, তখনই BOM অনুযায়ী কাঁচামাল স্টক থেকে কনজিউম হবে এবং পণ্য বিক্রয়যোগ্য স্টকে যুক্ত হবে। <b>তাই স্টোরের অনুমোদনই আসল হিসাব।</b></div>
+
+<div class="note"><b>সব পণ্যে প্রিন্টিং লাগে না।</b> কিছু পণ্য মোল্ডিং শেষেই তৈরি — সেগুলো ধাপ ২ ও ৩ বাদ দিয়ে সরাসরি ধাপ ৪-এ স্টোরে যাবে। কোন পণ্যে কোন ধাপ লাগবে তা <b>Route</b>-এ আগে থেকেই বসানো থাকে, আপনাকে ভাবতে হবে না।</div>
+
+<div class="pb"></div>
+<h2>৩. শিফট ইনচার্জের কাজ — উৎপাদন এন্ট্রি</h2>
+<p class="small">মেনু: <span class="path">Manufacturing → Shift Production Entry</span></p>
+<p>শিফট শেষ হওয়ার আগে নিজের সেকশনের উৎপাদন লিখে রাখাই আপনার কাজ। এটি দিনে একবার, শিফটের শেষে করবেন।</p>
+
+<h3>৩.১ নতুন এন্ট্রি দেওয়ার ধাপ</h3>
+<div class="step"><ol>
+<li>ডান দিকের উপরে <b>New Entry</b> বাটনে ক্লিক করুন। একটি বড় বাক্স (উইন্ডো) খুলবে।</li>
+<li><b>Date</b> — আজকের তারিখ এমনিতেই বসানো থাকবে। আগের দিনের এন্ট্রি দিলে তারিখ বদলে নিন।</li>
+<li><b>Shift</b> — Day না Night, বেছে নিন।</li>
+<li><b>Section</b> — আপনার সেকশন বেছে নিন।</li>
+<li><b>Stage</b> — মোল্ডিং হলে <b>Moulding</b>, প্রিন্টিং হলে <b>Printing</b>।</li>
+<li>এবার নিচের টেবিলে প্রতিটি মেশিনের জন্য এক লাইন করে লিখুন (পরের অংশে বিস্তারিত)।</li>
+<li>একাধিক মেশিন থাকলে <b>Add Line</b> বাটনে ক্লিক করে নতুন লাইন যোগ করুন।</li>
+<li>কিছু বলার থাকলে <b>Notes</b> ঘরে লিখুন (যেমন: "রাত ২টায় বিদ্যুৎ ছিল না")।</li>
+<li><b>Save</b> বাটনে ক্লিক করুন।</li>
+<li>তালিকায় ফিরে আপনার এন্ট্রির পাশে <b>Approve</b> বাটনে ক্লিক করুন।</li>
+</ol></div>
+
+<h3>৩.২ প্রতিটি মেশিনের লাইনে কী লিখবেন</h3>
+<table>
+<tr><th style="width:24%">ঘরের নাম</th><th>কী লিখবেন</th></tr>
+<tr><td>Machine</td><td>মেশিন বেছে নিন। <span class="small">আপনার সেকশন ও Stage অনুযায়ী শুধু সংশ্লিষ্ট মেশিনগুলোই তালিকায় আসবে।</span></td></tr>
+<tr><td>Mould</td><td>কোন মোল্ড চলেছে। <span class="small">শুধু Moulding-এর বেলায় দেখাবে।</span></td></tr>
+<tr><td>Route / Stage</td><td>উপরের ঘরে পণ্যের রাউট, নিচের ঘরে কোন ধাপ। <span class="small">না জানলে ইনচার্জ বা অ্যাডমিনকে জিজ্ঞেস করুন।</span></td></tr>
+<tr><td>Run (min)</td><td>মেশিন কত মিনিট আসলে চলেছে। <span class="small">৮ ঘণ্টা মানে ৪৮০ মিনিট।</span></td></tr>
+<tr><td>Downtime</td><td>কত মিনিট বন্ধ ছিল (নষ্ট, মোল্ড বদল, বিদ্যুৎ নেই ইত্যাদি)।</td></tr>
+<tr><td>Good Pcs</td><td>কত পিস <b>ভালো</b> হয়েছে।</td></tr>
+<tr><td>Reject</td><td>কত পিস <b>নষ্ট</b> হয়েছে।</td></tr>
+<tr><td>Target</td><td><b>আপনি কিছু লিখবেন না।</b> সিস্টেম নিজেই হিসাব করে দেখাবে।</td></tr>
+<tr><td>Efficiency</td><td><b>আপনি কিছু লিখবেন না।</b> সিস্টেম নিজেই শতকরা হিসাব করবে।</td></tr>
+</table>
+
+<div class="note"><b>Target ও Efficiency কেন দেখাচ্ছে না?</b> ওই মেশিন-মোল্ডের <b>Cycle Time</b> এখনো সেটআপে বসানো হয়নি। এটি আপনার ভুল নয় — অ্যাডমিনকে জানান। এ কারণে এন্ট্রি আটকাবে না, আপনি নির্দ্বিধায় Save করতে পারবেন।</div>
+
+<div class="key"><b>এই এন্ট্রিতে স্টকে কিছুই নড়বে না।</b> স্ক্রিনেও এই কথাটি লেখা আছে। কাঁচামাল কাটবে তখনই, যখন স্টোর ফিনিশড গুডস বুঝে নেবে। তাই নির্ভয়ে সঠিক সংখ্যা লিখুন।</div>
+
+<h3>৩.৩ ভুল হয়ে গেলে</h3>
+<table>
+<tr><th style="width:30%">অবস্থা</th><th>কী করবেন</th></tr>
+<tr><td>এখনো <b>Draft</b></td><td><b>Edit</b> বাটনে ক্লিক করে ঠিক করুন, অথবা ট্র্যাশ আইকনে ক্লিক করে মুছে ফেলুন।</td></tr>
+<tr><td>ভুলে <b>Approve</b> হয়ে গেছে</td><td><b>Cancel</b> বাটনে ক্লিক করুন। নিশ্চিত করতে চাইলে "Cancel this entry?" প্রশ্নে <b>OK</b> দিন। তারপর নতুন করে সঠিক এন্ট্রি দিন।</td></tr>
+</table>
+<div class="stop"><b>কখনোই একই শিফটের এন্ট্রি দুইবার দেবেন না।</b> দিলে উৎপাদন দ্বিগুণ দেখাবে। আগে তালিকায় দেখে নিন ওই তারিখ ও শিফটের এন্ট্রি আগে থেকেই আছে কি না।</div>
+
+<h3>৩.৪ পুরোনো এন্ট্রি খোঁজা</h3>
+<p>পেজের উপরে চারটি ছাঁকনির ঘর আছে — <b>Date From</b>, <b>Date To</b>, <b>Section</b>, <b>Status</b>। তারিখ দুটি বসিয়ে দিলেই ওই সময়ের এন্ট্রিগুলো নিচে দেখাবে। <b>Status</b>-এ <b>Draft</b> বেছে নিলে কোন এন্ট্রিগুলো অনুমোদন বাকি আছে তা এক নজরে বোঝা যাবে — <b>শিফট শেষে এটি একবার দেখে নেওয়া ভালো অভ্যাস।</b></p>
+
+<div class="pb"></div>
+<h2>৪. প্রিন্টিং ইনচার্জের কাজ</h2>
+<p class="small">মেনু: <span class="path">Manufacturing → Printing Receive</span></p>
+<p>মোল্ডিং ফ্লোর থেকে যে পণ্য প্রিন্টিংয়ে আসবে, তা বুঝে নেওয়াই আপনার প্রথম কাজ। এরপর প্রিন্ট শেষে আবার <b>Shift Production Entry</b>-তে উৎপাদন লিখবেন (অধ্যায় ৩ দেখুন, Stage-এ <b>Printing</b> বেছে নেবেন)।</p>
+
+<h3>৪.১ ফ্লোর থেকে মাল বুঝে নেওয়ার ধাপ</h3>
+<div class="step"><ol>
+<li>পেজ খুললে <b>New Receipt</b> অংশটি দেখবেন।</li>
+<li><b>Date</b> — আজকের তারিখ।</li>
+<li><b>Shift</b> — কোন শিফটে নিচ্ছেন।</li>
+<li><b>From Section</b> — কোন সেকশন থেকে আসছে (যেমন ব্লো মোল্ডিং)।</li>
+<li><b>To Section</b> — কোন প্রিন্টিং সেকশনে নিচ্ছেন।</li>
+<li>নিচে <b>Pending for printing</b> শিরোনামে একটি তালিকা আসবে — ফ্লোরে কী কী প্রিন্টিংয়ের জন্য অপেক্ষা করছে।</li>
+<li>প্রতিটি লাইনের <b>Receive Qty</b> ঘরে আপনি আসলে কত পিস বুঝে নিচ্ছেন তা লিখুন।</li>
+<li>সবগুলো পুরোটাই নিলে <b>Take All</b> বাটনে একবার ক্লিক করলেই সব ঘর ভরে যাবে।</li>
+<li><b>Save Receipt</b> বাটনে ক্লিক করুন।</li>
+<li><b>Receipt List</b> ট্যাবে গিয়ে নিজের রসিদের পাশে <b>Approve</b> বাটনে ক্লিক করুন।</li>
+</ol></div>
+
+<h3>৪.২ তালিকার ঘরগুলো বোঝা</h3>
+<table>
+<tr><th style="width:24%">ঘর</th><th>মানে</th></tr>
+<tr><td>Entry No</td><td>ফ্লোরের যে এন্ট্রি থেকে এই মাল এসেছে তার নম্বর।</td></tr>
+<tr><td>Produced</td><td>ফ্লোরে মোট কত পিস হয়েছিল।</td></tr>
+<tr><td>Pending</td><td>এর মধ্যে কত পিস এখনো বুঝে নেওয়া বাকি।</td></tr>
+<tr><td>Receive Qty</td><td><b>এখানেই আপনি লিখবেন</b> — আজ কত পিস নিচ্ছেন।</td></tr>
+</table>
+<div class="note"><b>একবারে সবটা নিতে না পারলে অসুবিধা নেই।</b> আজ যতটা নেবেন ততটাই লিখুন; বাকিটা <b>Pending</b>-এ থেকে যাবে এবং আগামীকাল আবার তালিকায় দেখাবে।</div>
+<div class="note"><b>তালিকা খালি দেখাচ্ছে?</b> "Nothing pending" লেখা থাকলে বুঝবেন মোল্ডিং ইনচার্জ এখনো তার শিফট এন্ট্রি <b>Approve</b> করেননি। তাঁকে একবার মনে করিয়ে দিন।</div>
+
+<div class="pb"></div>
+<h2>৫. স্টোর কিপারের কাজ — ফিনিশড গুডস গ্রহণ</h2>
+<p class="small">মেনু: <span class="path">Manufacturing → Store Receive (FG)</span></p>
+<div class="key">পুরো মডিউলে <b>এটিই সবচেয়ে গুরুত্বপূর্ণ ধাপ</b>। আপনি যখন <b>Approve</b> করবেন, তখনই দুটি কাজ একসাথে হবে — (১) BOM অনুযায়ী কাঁচামাল স্টক থেকে কনজিউম হবে, এবং (২) তৈরি পণ্য বিক্রয়যোগ্য স্টকে যুক্ত হবে। তাই গুনে-দেখে তবেই অনুমোদন দিন।</div>
+
+<h3>৫.১ ধাপে ধাপে</h3>
+<div class="step"><ol>
+<li><b>Date</b> — আজকের তারিখ।</li>
+<li><b>Shift</b> — কোন শিফটের মাল নিচ্ছেন।</li>
+<li><b>From Section</b> — কোন সেকশন থেকে আসছে।</li>
+<li><b>Store / Warehouse</b> — কোন স্টোরে ঢুকছে, বেছে নিন।</li>
+<li>নিচে <b>Ready to send to store (final stage)</b> তালিকায় চূড়ান্ত ধাপ শেষ হওয়া পণ্যগুলো দেখাবে।</li>
+<li>প্রতিটি লাইনের <b>Receive Qty</b> ঘরে <b>গুনে</b> যত পিস পেয়েছেন তত লিখুন।</li>
+<li><b>Save Receipt</b> — এতে একটি <b>Draft</b> রসিদ তৈরি হবে, স্টকে এখনো কিছু যায়নি।</li>
+<li>গণনা মিলিয়ে নিশ্চিত হয়ে <b>Receipt List</b> ট্যাবে গিয়ে <b>Approve</b> করুন।</li>
+</ol></div>
+
+<h3>৫.২ অনুমোদনের পর কী দেখবেন</h3>
+<p><b>Receipt List</b>-এ রসিদের পাশে <b>Material Cost</b> দেখাবে — অর্থাৎ এই উৎপাদনে কত টাকার কাঁচামাল খরচ হয়েছে। এটি সিস্টেম BOM থেকে নিজেই হিসাব করে।</p>
+
+<div class="stop"><b>অনুমোদিত রসিদ আর বাতিল করা যায় না।</b> <b>Cancel</b> বাটনে মাউস রাখলে লেখা দেখবে "An approved receipt cannot be cancelled"। কারণ এর সাথে স্টক ও হিসাব জড়িয়ে গেছে। ভুল হলে অ্যাকাউন্টস বিভাগকে জানান — তাঁরা সংশোধনী এন্ট্রি দেবেন। <b>তাই Approve চাপার আগে দুইবার গুনুন।</b></div>
+
+<div class="pb"></div>
+<h2>৬. ম্যানেজার / জিএম — রিপোর্ট</h2>
+<p class="small">মেনু: <span class="path">Manufacturing → Production Reports</span></p>
+<p>পেজ খুললেই <b>চলতি মাসের</b> হিসাব দেখাবে। অন্য সময়ের দরকার হলে <b>Date From</b> ও <b>Date To</b> বদলে নিন। চাইলে <b>Section</b> ও <b>Shift</b> দিয়েও ছেঁকে দেখতে পারেন।</p>
+
+<h3>৬.১ আটটি রিপোর্ট</h3>
+<table>
+<tr><th style="width:30%">রিপোর্ট</th><th>কী দেখায়</th></tr>
+<tr><td>Daily Production</td><td>দিনভিত্তিক উৎপাদন — কোন দিন কোন মেশিনে কত ভালো, কত রিজেক্ট, দক্ষতা কত।</td></tr>
+<tr><td>By Machine</td><td>কোন মেশিন কত উৎপাদন দিয়েছে ও গড় দক্ষতা কত। <span class="small">দুর্বল মেশিন চেনার সবচেয়ে সহজ উপায়।</span></td></tr>
+<tr><td>By Mould</td><td>মোল্ডভিত্তিক হিসাব — মালিকানা, কাস্টমার, ক্যাভিটি ও কতবার চলেছে।</td></tr>
+<tr><td>By Shift</td><td>Day ও Night শিফটের তুলনা।</td></tr>
+<tr><td>Pending on Floor</td><td>ফ্লোরে কত মাল এখনো আটকে আছে — স্টোরে বা প্রিন্টিংয়ে যায়নি। <span class="small">প্রতিদিন দেখা উচিত।</span></td></tr>
+<tr><td>Material Consumption</td><td>কোন কাঁচামাল কত পরিমাণ ও কত টাকার খরচ হয়েছে।</td></tr>
+<tr><td>Store Receipts</td><td>স্টোরে কী কী ঢুকেছে, কোন ওয়্যারহাউসে, কত খরচে।</td></tr>
+<tr><td>Rejection</td><td>কোথায় কত নষ্ট হচ্ছে, শতকরায়। <span class="small">অপচয় কমানোর কাজ এখান থেকেই শুরু।</span></td></tr>
+</table>
+
+<h3>৬.২ প্রিন্ট বা PDF করা</h3>
+<div class="step"><ol>
+<li>যে রিপোর্ট চান সেই ট্যাবে ক্লিক করুন ও তারিখ ঠিক করুন।</li>
+<li>ডান দিকের উপরে <b>Print / PDF</b> বাটনে ক্লিক করুন।</li>
+<li>নতুন একটি উইন্ডো খুলবে। কাগজে ছাপতে <b>Print</b> দিন, আর ফাইল করে রাখতে প্রিন্টারের জায়গায় <b>Save as PDF</b> বেছে নিন।</li>
+</ol></div>
+<div class="note">বাটনে ক্লিক করেও কিছু না হলে ব্রাউজার পপ-আপ আটকে রেখেছে। ঠিকানার ঘরের ডান পাশে ছোট একটি চিহ্ন আসবে — সেখানে ক্লিক করে পপ-আপ <b>Allow</b> করে দিন।</div>
+
+<div class="pb"></div>
+<h2>৭. অ্যাডমিন — প্রথমবারের সেটআপ</h2>
+<p class="small">মেনু: <span class="path">Manufacturing → Production Setup</span></p>
+<div class="stop"><b>এই পেজটি শুধু অ্যাডমিনের জন্য।</b> এখানকার তথ্যের উপর পুরো মডিউল দাঁড়িয়ে আছে। ইনচার্জ বা স্টোরের কেউ এখানে হাত দেবেন না।</div>
+
+<h3>৭.১ কোন ক্রমে বসাতে হবে</h3>
+<p>নিচের ক্রম মেনে চললে কোথাও আটকাবেন না, কারণ পরেরটি আগেরটির উপর নির্ভর করে:</p>
+<table>
+<tr><th style="width:5%">#</th><th style="width:25%">ট্যাব</th><th>কী বসাবেন</th></tr>
+<tr><td>১</td><td>Sections</td><td>ফ্লোরের ভাগগুলো — যেমন Blow Moulding, Injection, Printing।</td></tr>
+<tr><td>২</td><td>Shifts</td><td>Day ও Night, সাথে শুরু-শেষের সময়।</td></tr>
+<tr><td>৩</td><td>Machines</td><td>প্রতিটি মেশিন — কোড, নাম, Class (Moulding/Printing), Type (EBM/IBM/Injection) ও কোন Section-এ।</td></tr>
+<tr><td>৪</td><td>Moulds</td><td>মোল্ডের কোড, নাম, মালিকানা, ক্যাভিটি, কোন পণ্য বানায়, কোন মেশিনে চলে।</td></tr>
+<tr><td>৫</td><td>Cycle Times</td><td>মেশিন-মোল্ড জোড়ার সাইকেল টাইম। <b>এটি না বসালে Target ও Efficiency দেখাবে না।</b></td></tr>
+<tr><td>৬</td><td>Routes</td><td>পণ্যের ধাপের ক্রম ও প্রতিটি ধাপের BOM।</td></tr>
+<tr><td>৭</td><td>Shift In-charge</td><td>কোন সেকশনের কোন শিফটে কে দায়িত্বে।</td></tr>
+</table>
+
+<h3>৭.২ মালিকানা (Ownership) কেন গুরুত্বপূর্ণ</h3>
+<p>মোল্ড বসানোর সময় <b>Ownership</b> ঘরে দুটি পছন্দ আছে:</p>
+<ul>
+<li><b>Own</b> — মোল্ডটি কারখানার নিজের।</li>
+<li><b>Customer's</b> — কাস্টমারের দেওয়া মোল্ড। এটি বাছলে নিচে <b>Customer</b> ঘর আসবে, সেখানে কোন কাস্টমারের তা বেছে দিন।</li>
+</ul>
+<p>এতে <b>By Mould</b> রিপোর্টে দেখা যাবে কোন কাস্টমারের মোল্ডে কত উৎপাদন হয়েছে।</p>
+
+<h3>৭.৩ রাউট বসানো — সবচেয়ে সতর্ক হওয়ার জায়গা</h3>
+<p>রাউট মানে একটি পণ্য কোন কোন ধাপ পেরোবে। প্রতিটি ধাপে চারটি জিনিস বসাতে হয়:</p>
+<table>
+<tr><th style="width:20%">ঘর</th><th>কী বসাবেন</th></tr>
+<tr><td>Stage</td><td>Moulding না Printing।</td></tr>
+<tr><td>Input</td><td>এই ধাপে কী ঢুকছে।</td></tr>
+<tr><td>Output</td><td>এই ধাপ শেষে কী বেরোচ্ছে।</td></tr>
+<tr><td>BOM</td><td>এই ধাপে কী কী কাঁচামাল লাগবে।</td></tr>
+</table>
+<p>একটি ধাপকে <b>Final</b> চিহ্নিত করতে হবে — তার জন্য <b>Final</b> ব্যাজে ক্লিক করুন।</p>
+<div class="stop"><b>নিয়ম:</b> সবসময় <b>শেষ ধাপটিই</b> Final হবে। Final ধাপের Output-ই স্টোরে ফিনিশড গুডস হিসেবে ঢুকবে। মাঝের কোনো ধাপকে Final করলে স্টোরে ভুল পণ্য যাবে। স্ক্রিনের নিচেও এই কথাটি মনে করিয়ে দেওয়া আছে।</div>
+<p><b>উদাহরণ ১ — প্রিন্টিং লাগে এমন পণ্য:</b></p>
+<table>
+<tr><th>ক্রম</th><th>Stage</th><th>Input</th><th>Output</th><th>Final?</th></tr>
+<tr><td>১</td><td>Moulding</td><td>রেজিন</td><td>খালি বোতল</td><td>না</td></tr>
+<tr><td>২</td><td>Printing</td><td>খালি বোতল</td><td>প্রিন্টেড বোতল</td><td><b>হ্যাঁ</b></td></tr>
+</table>
+<p><b>উদাহরণ ২ — প্রিন্টিং লাগে না এমন পণ্য:</b></p>
+<table>
+<tr><th>ক্রম</th><th>Stage</th><th>Input</th><th>Output</th><th>Final?</th></tr>
+<tr><td>১</td><td>Moulding</td><td>রেজিন</td><td>তৈরি পণ্য</td><td><b>হ্যাঁ</b></td></tr>
+</table>
+
+<h3>৭.৪ একসাথে অনেক তথ্য বসানো (CSV Import)</h3>
+<p>শত শত মেশিন বা মোল্ড একটি একটি করে বসানো কষ্টকর। <b>CSV Import</b> ট্যাব থেকে এক্সেল ফাইলে করে একসাথে সব বসানো যায়।</p>
+<div class="step"><ol>
+<li><b>CSV Import</b> ট্যাবে যান।</li>
+<li><b>What to import</b> ঘরে বেছে নিন — Machines, Moulds বা Cycle Times।</li>
+<li><b>Download template</b>-এ ক্লিক করে নমুনা ফাইলটি নামিয়ে নিন।</li>
+<li>এক্সেলে ফাইলটি খুলে নিজের তথ্য বসান। <b>কলামের নাম বদলাবেন না।</b></li>
+<li>CSV হিসেবে সেভ করুন, তারপর <b>Upload CSV</b>-তে ক্লিক করে ফাইলটি দিন।</li>
+</ol></div>
+<p>টেমপ্লেটের কলামগুলো:</p>
+<table>
+<tr><th style="width:22%">ফাইল</th><th>কলাম</th></tr>
+<tr><td>machines.csv</td><td><code>code, name, machine_class, machine_type, section_name, status, notes</code></td></tr>
+<tr><td>moulds.csv</td><td><code>code, name, ownership, customer_code, cavity_count, product_code, status, notes</code></td></tr>
+<tr><td>cycle-times.csv</td><td><code>machine_code, mould_code, product_code, cycle_seconds, cavity_override</code></td></tr>
+</table>
+<div class="key"><b>ভুল হওয়ার ভয় নেই।</b> দুটি নিরাপত্তা আছে: (১) একই <code>code</code> আবার দিলে নতুন তৈরি না হয়ে পুরোনোটিই আপডেট হবে — তাই ফাইল দুইবার দিলেও ডুপ্লিকেট হবে না। (২) ফাইলের একটি সারিতেও ভুল থাকলে <b>কিছুই সেভ হবে না</b>; স্ক্রিনে কোন সারিতে কী ভুল তা লিখে দেখাবে। ভুল ঠিক করে আবার আপলোড করুন।</div>
+
+<div class="pb"></div>
+<h2>৮. সাধারণ সমস্যা ও সমাধান</h2>
+<table>
+<tr><th style="width:38%">যা দেখছেন</th><th>কারণ ও করণীয়</th></tr>
+<tr><td>"Select a shift and a section"</td><td>Shift বা Section বাছা হয়নি। দুটোই বেছে আবার <b>Save</b> দিন।</td></tr>
+<tr><td>"Add at least one machine line"</td><td>কোনো মেশিন বাছা হয়নি, বা Good ও Reject দুটোই শূন্য। অন্তত একটি লাইনে মেশিন ও সংখ্যা দিন।</td></tr>
+<tr><td>"Enter a quantity on at least one line"</td><td>রিসিভ পেজে কোনো <b>Receive Qty</b> লেখা হয়নি।</td></tr>
+<tr><td>"Select a store / warehouse"</td><td>স্টোর রিসিভে <b>Store / Warehouse</b> বাছা হয়নি।</td></tr>
+<tr><td>"Nothing pending" / তালিকা খালি</td><td>আগের ধাপের এন্ট্রি <b>Approve</b> হয়নি। আগের ধাপের দায়িত্বপ্রাপ্তকে জানান।</td></tr>
+<tr><td>মেশিনের তালিকা খালি</td><td>Section বা Stage বাছা হয়নি, অথবা ওই সেকশনে মেশিন বসানো নেই। অ্যাডমিনকে জানান।</td></tr>
+<tr><td>Target / Efficiency ফাঁকা (—)</td><td>ওই মেশিন-মোল্ডের <b>Cycle Time</b> বসানো নেই। এন্ট্রি আটকাবে না; অ্যাডমিনকে জানান।</td></tr>
+<tr><td>"An approved receipt cannot be cancelled"</td><td>অনুমোদিত রসিদ বাতিলযোগ্য নয়। অ্যাকাউন্টসকে জানিয়ে সংশোধনী এন্ট্রি করান।</td></tr>
+<tr><td>"The file has errors — nothing was imported"</td><td>CSV ফাইলে ভুল আছে। নিচে লেখা সারি নম্বর অনুযায়ী ঠিক করে আবার আপলোড করুন।</td></tr>
+<tr><td>পেজ শুধু "Loading…" দেখাচ্ছে</td><td>ইন্টারনেট বা সার্ভারে সমস্যা। <b>F5</b> চেপে পেজ রিফ্রেশ করুন। না হলে আইটিকে জানান।</td></tr>
+<tr><td>মেনুই খুঁজে পাচ্ছি না</td><td>আপনার ইউজারে ওই অনুমতি নেই। অ্যাডমিনকে বলুন।</td></tr>
+</table>
+
+<h2>৯. প্রতিদিনের চেকলিস্ট</h2>
+<table>
+<tr><th style="width:26%">কে</th><th>প্রতিদিন যা মিলিয়ে নেবেন</th></tr>
+<tr><td>শিফট ইনচার্জ</td><td>নিজের শিফটের এন্ট্রি দেওয়া হয়েছে এবং <b>Approved</b> দেখাচ্ছে। Status ছাঁকনিতে <b>Draft</b> দিয়ে দেখে নিন কিছু বাকি আছে কি না।</td></tr>
+<tr><td>প্রিন্টিং ইনচার্জ</td><td>ফ্লোর থেকে যা এসেছে তা রিসিভ করা ও <b>Approved</b> হয়েছে।</td></tr>
+<tr><td>স্টোর কিপার</td><td>গুনে মিলিয়ে ফিনিশড গুডস রিসিভ ও <b>Approve</b> করা হয়েছে।</td></tr>
+<tr><td>ম্যানেজার / জিএম</td><td><b>Pending on Floor</b> রিপোর্টে কিছু অস্বাভাবিকভাবে আটকে নেই, এবং <b>Rejection</b> হঠাৎ বেড়ে যায়নি।</td></tr>
+</table>
+
+<div class="key"><b>সারকথা, একটি লাইনে:</b> ফ্লোরে যা হয়েছে তা লিখুন → যিনি বুঝে নেবেন তিনি রিসিভ করুন → স্টোর গুনে অনুমোদন দিক। প্রতিটি ধাপে <b>Save</b>-এর পর <b>Approve</b> করতে ভুলবেন না।</div>
+
+<p class="small center" style="text-align:center; margin-top:26px; border-top:1px solid #c9d8e6; padding-top:10px;">
+SMART ERP — IR Limited &nbsp;·&nbsp; ডেভেলপার: Sync and Solutions IT<br>
+কারিগরি সহায়তার প্রয়োজনে আইটি বিভাগে যোগাযোগ করুন।
+</p>
+
+</body></html>
