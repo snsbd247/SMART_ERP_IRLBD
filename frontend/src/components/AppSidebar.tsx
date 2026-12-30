@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { NavLink } from "@/components/NavLink";
 import { dataClient } from "@/integrations/data/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { ShieldCheck } from "lucide-react";
+import { approvalCounts } from "@/lib/approvals-api";
 import { useModules, type ModuleKey } from "@/contexts/ModuleContext";
 import { useIsMobile } from "@/hooks/use-mobile";
 import {
@@ -264,7 +266,7 @@ const routeModuleMap: Record<string, ModuleKey[]> = {
   "/reports/low-stock": ["inventory"],
 };
 
-const NavItem = ({ to, label, icon: Icon, end }: { to: string; label: string; icon: any; end?: boolean }) => (
+const NavItem = ({ to, label, icon: Icon, end, badge }: { to: string; label: string; icon: any; end?: boolean; badge?: number }) => (
   <NavLink
     to={to}
     end={end}
@@ -273,8 +275,32 @@ const NavItem = ({ to, label, icon: Icon, end }: { to: string; label: string; ic
   >
     <Icon className="w-3.5 h-3.5 shrink-0" />
     <span className="truncate">{label}</span>
+    {badge ? (
+      <span className="ml-auto shrink-0 rounded-full bg-sidebar-primary px-1.5 py-0.5 text-[10px] font-semibold text-sidebar-primary-foreground">
+        {badge > 99 ? "99+" : badge}
+      </span>
+    ) : null}
   </NavLink>
 );
+
+/** Approvals inbox link with a live pending badge. */
+const ApprovalsNavItem = () => {
+  const [total, setTotal] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    const load = () => {
+      approvalCounts()
+        .then((r) => { if (active) setTotal(r.total || 0); })
+        .catch(() => undefined);
+    };
+    load();
+    const timer = window.setInterval(load, 120000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, []);
+
+  return <NavItem to="/approvals" label="Approvals" icon={ShieldCheck} badge={total} />;
+};
 
 const hasAnyPermission = (permStr: string, hasPermission: (p: string) => boolean) => {
   const perms = permStr.split(",");
@@ -349,6 +375,10 @@ export const AppSidebar = () => {
   }, [user]);
 
   const isHrAdmin = isSuperAdmin || hasPermission("hrm.view");
+  const approvalsVisible = hasAnyPermission(
+    "accounts.edit,sales.edit,sales_returns.edit,purchase_returns.edit,inventory.edit,manufacturing.edit,hrm.edit",
+    hasPermission,
+  );
 
   const sidebarContent = (
     <>
@@ -377,6 +407,7 @@ export const AppSidebar = () => {
         <nav className="p-2 space-y-0.5">
           <NavItem to="/" label="Dashboard" icon={LayoutDashboard} end />
           <NavItem to="/messaging" label="Messages" icon={Mail} />
+          {approvalsVisible && <ApprovalsNavItem />}
           <div className="my-2 border-t border-sidebar-border" />
           {navGroups.map((group) => {
             if (group.requiredModules && group.requiredModules.some((m) => !isModuleEnabled(m))) return null;

@@ -38,6 +38,7 @@ const GithubDeploySyncPage = lazyPage(() => import("./pages/admin/GithubDeploySy
 const ChartOfAccounts = lazyPage(() => import("./pages/accounts/ChartOfAccounts"));
 const AccountingVouchers = lazyPage(() => import("./pages/accounts/AccountingVouchers"));
 const MoneyReceiptsPage = lazyPage(() => import("./pages/accounts/MoneyReceiptsPage"));
+const ApprovalsPage = lazyPage(() => import("./pages/approvals/ApprovalsPage"));
 const BulkVoucherEntryPage = lazyPage(() => import("./pages/accounts/BulkVoucherEntryPage"));
 const DeletedVouchersPage = lazyPage(() => import("./pages/accounts/DeletedVouchersPage"));
 const AccountingAuditLogPage = lazyPage(() => import("./pages/accounts/AccountingAuditLogPage"));
@@ -243,6 +244,7 @@ const App = () => (
                 {/* ─── Accounts ─────────────────────────────────── */}
                 <Route path="/accounts/chart" element={<P perm="accounts.view"><ChartOfAccounts /></P>} />
                 <Route path="/accounts/vouchers" element={<AccountingVouchers />} />
+                <Route path="/approvals" element={<ApprovalsPage />} />
                 <Route path="/accounts/money-receipts" element={<MoneyReceiptsPage />} />
                 <Route path="/accounts/vouchers/bulk-entry" element={<BulkVoucherEntryPage />} />
                 <Route path="/accounts/vouchers/trash" element={<DeletedVouchersPage />} />

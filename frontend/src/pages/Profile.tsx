@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { Save, Key, User, Building2, Shield } from "lucide-react";
+import ApprovalSecurityCard from "@/components/ApprovalSecurityCard";
 
 const Profile = () => {
   const { profile, roles, refreshProfile } = useAuth();
@@ -172,6 +173,8 @@ const Profile = () => {
           </form>
         </CardContent>
       </Card>
+
+      <ApprovalSecurityCard />
     </div>
   );
 };

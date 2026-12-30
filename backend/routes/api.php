@@ -618,6 +618,21 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\BranchScope::class, \App
         Route::get('attachments/{id}/download',  [\App\Http\Controllers\AttachmentController::class, 'download']);
         Route::delete('attachments/{id}',        [\App\Http\Controllers\AttachmentController::class, 'destroy']);
 
+        // ─── Digital approval (one inbox for every pending document) ───
+        // Each approve/reject is forwarded to the module's own endpoint, so all
+        // existing side effects still run; only the audit trail is added here.
+        Route::get('approvals/modules',   [\App\Http\Controllers\ApprovalController::class, 'modules']);
+        Route::get('approvals/pending',   [\App\Http\Controllers\ApprovalController::class, 'pending']);
+        Route::get('approvals/counts',    [\App\Http\Controllers\ApprovalController::class, 'counts']);
+        Route::get('approvals/history',   [\App\Http\Controllers\ApprovalController::class, 'history']);
+        Route::get('approvals/me',        [\App\Http\Controllers\ApprovalController::class, 'me']);
+        Route::post('approvals/pin',      [\App\Http\Controllers\ApprovalController::class, 'setPin']);
+        Route::post('approvals/pin/clear', [\App\Http\Controllers\ApprovalController::class, 'clearPin']);
+        Route::post('approvals/signature', [\App\Http\Controllers\ApprovalController::class, 'storeSignature']);
+        Route::get('approvals/signature/{userId?}', [\App\Http\Controllers\ApprovalController::class, 'showSignature']);
+        Route::post('approvals/{type}/{id}/approve', [\App\Http\Controllers\ApprovalController::class, 'approve']);
+        Route::post('approvals/{type}/{id}/reject',  [\App\Http\Controllers\ApprovalController::class, 'reject']);
+
 
 
 
