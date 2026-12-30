@@ -12,7 +12,7 @@ import { toast } from "sonner";
 
 type Row = Record<string, unknown>;
 
-const err = (e: unknown) => toast.error(e instanceof Error ? e.message : "রিপোর্ট আনা গেল না");
+const err = (e: unknown) => toast.error(e instanceof Error ? e.message : "Could not load the report");
 const n = (v: unknown) => (v === null || v === undefined || v === "" ? "—" : Number(v).toLocaleString(undefined, { maximumFractionDigits: 3 }));
 const t = (v: unknown) => (v === null || v === undefined || v === "" ? "—" : String(v));
 
@@ -20,74 +20,74 @@ interface Col { key: string; label: string; numeric?: boolean }
 
 const REPORTS: Array<{ id: string; label: string; fetch: (p: Record<string, unknown>) => Promise<Row[]>; cols: Col[] }> = [
   {
-    id: "daily", label: "দৈনিক প্রোডাকশন", fetch: (p) => productionApi.reports.daily(p),
+    id: "daily", label: "Daily Production", fetch: (p) => productionApi.reports.daily(p),
     cols: [
-      { key: "entry_date", label: "তারিখ" }, { key: "entry_no", label: "এন্ট্রি নং" },
-      { key: "shift_name", label: "শিফট" }, { key: "section_name", label: "সেকশন" },
-      { key: "machine_code", label: "মেশিন" }, { key: "mould_code", label: "মোল্ড" },
-      { key: "product_name", label: "পণ্য" },
-      { key: "quantity_good", label: "ভালো", numeric: true }, { key: "quantity_reject", label: "রিজেক্ট", numeric: true },
-      { key: "target_qty", label: "টার্গেট", numeric: true }, { key: "efficiency_pct", label: "দক্ষতা %", numeric: true },
-      { key: "status", label: "স্ট্যাটাস" },
+      { key: "entry_date", label: "Date" }, { key: "entry_no", label: "Entry No" },
+      { key: "shift_name", label: "Shift" }, { key: "section_name", label: "Section" },
+      { key: "machine_code", label: "Machine" }, { key: "mould_code", label: "Mould" },
+      { key: "product_name", label: "Product" },
+      { key: "quantity_good", label: "Good", numeric: true }, { key: "quantity_reject", label: "Reject", numeric: true },
+      { key: "target_qty", label: "Target", numeric: true }, { key: "efficiency_pct", label: "Efficiency %", numeric: true },
+      { key: "status", label: "Status" },
     ],
   },
   {
-    id: "machine", label: "মেশিনভিত্তিক", fetch: (p) => productionApi.reports.byMachine(p),
+    id: "machine", label: "By Machine", fetch: (p) => productionApi.reports.byMachine(p),
     cols: [
-      { key: "machine_code", label: "মেশিন" }, { key: "machine_name", label: "নাম" },
-      { key: "machine_class", label: "শ্রেণি" }, { key: "section_name", label: "সেকশন" },
-      { key: "total_good", label: "মোট ভালো", numeric: true }, { key: "total_reject", label: "রিজেক্ট", numeric: true },
-      { key: "total_target", label: "টার্গেট", numeric: true }, { key: "avg_efficiency", label: "গড় দক্ষতা %", numeric: true },
+      { key: "machine_code", label: "Machine" }, { key: "machine_name", label: "Name" },
+      { key: "machine_class", label: "Class" }, { key: "section_name", label: "Section" },
+      { key: "total_good", label: "Total Good", numeric: true }, { key: "total_reject", label: "Reject", numeric: true },
+      { key: "total_target", label: "Target", numeric: true }, { key: "avg_efficiency", label: "Avg Efficiency %", numeric: true },
     ],
   },
   {
-    id: "mould", label: "মোল্ডভিত্তিক", fetch: (p) => productionApi.reports.byMould(p),
+    id: "mould", label: "By Mould", fetch: (p) => productionApi.reports.byMould(p),
     cols: [
-      { key: "mould_code", label: "মোল্ড" }, { key: "mould_name", label: "নাম" },
-      { key: "ownership", label: "মালিকানা" }, { key: "customer_name", label: "কাস্টমার" },
-      { key: "cavity_count", label: "ক্যাভিটি", numeric: true }, { key: "run_count", label: "রান", numeric: true },
-      { key: "total_good", label: "মোট ভালো", numeric: true }, { key: "total_reject", label: "রিজেক্ট", numeric: true },
+      { key: "mould_code", label: "Mould" }, { key: "mould_name", label: "Name" },
+      { key: "ownership", label: "Ownership" }, { key: "customer_name", label: "Customer" },
+      { key: "cavity_count", label: "Cavity", numeric: true }, { key: "run_count", label: "Runs", numeric: true },
+      { key: "total_good", label: "Total Good", numeric: true }, { key: "total_reject", label: "Reject", numeric: true },
     ],
   },
   {
-    id: "shift", label: "শিফটভিত্তিক", fetch: (p) => productionApi.reports.byShift(p),
+    id: "shift", label: "By Shift", fetch: (p) => productionApi.reports.byShift(p),
     cols: [
-      { key: "shift_name", label: "শিফট" }, { key: "section_name", label: "সেকশন" },
-      { key: "total_good", label: "মোট ভালো", numeric: true }, { key: "total_reject", label: "রিজেক্ট", numeric: true },
-      { key: "avg_efficiency", label: "গড় দক্ষতা %", numeric: true },
+      { key: "shift_name", label: "Shift" }, { key: "section_name", label: "Section" },
+      { key: "total_good", label: "Total Good", numeric: true }, { key: "total_reject", label: "Reject", numeric: true },
+      { key: "avg_efficiency", label: "Avg Efficiency %", numeric: true },
     ],
   },
   {
-    id: "pending", label: "ফ্লোরে অবশিষ্ট", fetch: (p) => productionApi.reports.pendingBalance(p),
+    id: "pending", label: "Pending on Floor", fetch: (p) => productionApi.reports.pendingBalance(p),
     cols: [
-      { key: "section_name", label: "সেকশন" }, { key: "product_name", label: "পণ্য" },
-      { key: "is_final_stage", label: "ফাইনাল ধাপ" }, { key: "pending_qty", label: "অবশিষ্ট", numeric: true },
+      { key: "section_name", label: "Section" }, { key: "product_name", label: "Product" },
+      { key: "is_final_stage", label: "Final Stage" }, { key: "pending_qty", label: "Pending", numeric: true },
     ],
   },
   {
-    id: "consumption", label: "কাঁচামাল কনজাম্পশন", fetch: (p) => productionApi.reports.consumption(p),
+    id: "consumption", label: "Material Consumption", fetch: (p) => productionApi.reports.consumption(p),
     cols: [
-      { key: "product_name", label: "পণ্য" }, { key: "material_name", label: "কাঁচামাল" },
-      { key: "stage_type", label: "ধাপ" }, { key: "total_qty", label: "পরিমাণ", numeric: true },
-      { key: "total_amount", label: "টাকা", numeric: true },
+      { key: "product_name", label: "Product" }, { key: "material_name", label: "Material" },
+      { key: "stage_type", label: "Stage" }, { key: "total_qty", label: "Quantity", numeric: true },
+      { key: "total_amount", label: "Amount", numeric: true },
     ],
   },
   {
-    id: "store", label: "স্টোর রিসিভ", fetch: (p) => productionApi.reports.storeReceipts(p),
+    id: "store", label: "Store Receipts", fetch: (p) => productionApi.reports.storeReceipts(p),
     cols: [
-      { key: "receipt_no", label: "রিসিভ নং" }, { key: "receipt_date", label: "তারিখ" },
-      { key: "from_section", label: "সেকশন" }, { key: "warehouse_name", label: "গুদাম" },
-      { key: "product_name", label: "পণ্য" }, { key: "qty_received", label: "রিসিভ", numeric: true },
-      { key: "material_cost", label: "মেটেরিয়াল খরচ", numeric: true }, { key: "unit_cost", label: "ইউনিট খরচ", numeric: true },
-      { key: "status", label: "স্ট্যাটাস" },
+      { key: "receipt_no", label: "Receipt No" }, { key: "receipt_date", label: "Date" },
+      { key: "from_section", label: "Section" }, { key: "warehouse_name", label: "Warehouse" },
+      { key: "product_name", label: "Product" }, { key: "qty_received", label: "Received", numeric: true },
+      { key: "material_cost", label: "Material Cost", numeric: true }, { key: "unit_cost", label: "Unit Cost", numeric: true },
+      { key: "status", label: "Status" },
     ],
   },
   {
-    id: "rejection", label: "রিজেকশন", fetch: (p) => productionApi.reports.rejection(p),
+    id: "rejection", label: "Rejection", fetch: (p) => productionApi.reports.rejection(p),
     cols: [
-      { key: "machine_code", label: "মেশিন" }, { key: "product_name", label: "পণ্য" },
-      { key: "stage_type", label: "ধাপ" }, { key: "total_good", label: "ভালো", numeric: true },
-      { key: "total_reject", label: "রিজেক্ট", numeric: true }, { key: "reject_pct", label: "রিজেক্ট %", numeric: true },
+      { key: "machine_code", label: "Machine" }, { key: "product_name", label: "Product" },
+      { key: "stage_type", label: "Stage" }, { key: "total_good", label: "Good", numeric: true },
+      { key: "total_reject", label: "Reject", numeric: true }, { key: "reject_pct", label: "Reject %", numeric: true },
     ],
   },
 ];
@@ -141,14 +141,14 @@ const ProductionReportsPage = () => {
     const body = rows
       .map((r) => `<tr>${report.cols.map((c) => `<td>${esc(r[c.key])}</td>`).join("")}</tr>`)
       .join("");
-    const period = [filters.date_from, filters.date_to].filter(Boolean).join(" — ") || "সব তারিখ";
+    const period = [filters.date_from, filters.date_to].filter(Boolean).join(" — ") || "All dates";
 
     const w = window.open("", "_blank", "width=1024,height=720");
-    if (!w) { toast.error("প্রিন্ট উইন্ডো খোলা যায়নি (পপ-আপ ব্লক?)"); return; }
-    w.document.write(`<!doctype html><html lang="bn"><head><meta charset="utf-8">
+    if (!w) { toast.error("Could not open the print window (pop-up blocked?)"); return; }
+    w.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8">
       <title>${esc(report.label)}</title>
       <style>
-        body{font-family:'Noto Sans Bengali','Segoe UI',sans-serif;margin:24px;color:#111}
+        body{font-family:'Segoe UI',Arial,sans-serif;margin:24px;color:#111}
         h1{font-size:18px;margin:0 0 2px}
         .meta{font-size:12px;color:#555;margin-bottom:12px}
         table{border-collapse:collapse;width:100%;font-size:12px}
@@ -158,7 +158,7 @@ const ProductionReportsPage = () => {
         @media print{@page{margin:12mm}}
       </style></head><body>
       <h1>IR Limited — ${esc(report.label)}</h1>
-      <div class="meta">সময়কাল: ${esc(period)} · প্রিন্ট: ${new Date().toLocaleString("bn-BD")}</div>
+      <div class="meta">Period: ${esc(period)} · Printed: ${new Date().toLocaleString("en-GB")}</div>
       <table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
       <footer>Sync and Solutions IT</footer>
       </body></html>`);
@@ -172,33 +172,33 @@ const ProductionReportsPage = () => {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <BarChart3 className="h-5 w-5" />
-          <h1 className="text-xl font-semibold">প্রোডাকশন রিপোর্ট</h1>
+          <h1 className="text-xl font-semibold">Production Reports</h1>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={exportCsv} disabled={!rows.length}>
             <DownloadCloud className="mr-1 h-4 w-4" /> CSV
           </Button>
           <Button variant="outline" onClick={printReport} disabled={!rows.length}>
-            <Printer className="mr-1 h-4 w-4" /> প্রিন্ট / PDF
+            <Printer className="mr-1 h-4 w-4" /> Print / PDF
           </Button>
         </div>
       </div>
 
       <Card><CardContent className="grid grid-cols-1 gap-3 pt-4 md:grid-cols-4">
-        <div><Label className="text-xs">তারিখ থেকে</Label><DateInput value={filters.date_from} onChange={(v: string) => setFilters({ ...filters, date_from: v })} /></div>
-        <div><Label className="text-xs">তারিখ পর্যন্ত</Label><DateInput value={filters.date_to} onChange={(v: string) => setFilters({ ...filters, date_to: v })} /></div>
+        <div><Label className="text-xs">Date From</Label><DateInput value={filters.date_from} onChange={(v: string) => setFilters({ ...filters, date_from: v })} /></div>
+        <div><Label className="text-xs">Date To</Label><DateInput value={filters.date_to} onChange={(v: string) => setFilters({ ...filters, date_to: v })} /></div>
         <div>
-          <Label className="text-xs">সেকশন</Label>
+          <Label className="text-xs">Section</Label>
           <Select value={filters.section_id || "all"} onValueChange={(v) => setFilters({ ...filters, section_id: v === "all" ? "" : v })}>
             <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent><SelectItem value="all">সব</SelectItem>{sections.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
+            <SelectContent><SelectItem value="all">All</SelectItem>{sections.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
           </Select>
         </div>
         <div>
-          <Label className="text-xs">শিফট</Label>
+          <Label className="text-xs">Shift</Label>
           <Select value={filters.shift_id || "all"} onValueChange={(v) => setFilters({ ...filters, shift_id: v === "all" ? "" : v })}>
             <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent><SelectItem value="all">সব</SelectItem>{shifts.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
+            <SelectContent><SelectItem value="all">All</SelectItem>{shifts.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
           </Select>
         </div>
       </CardContent></Card>
@@ -225,7 +225,7 @@ const ProductionReportsPage = () => {
                         ))}
                       </TableRow>
                     ))}
-                    {!rows.length && <TableRow><TableCell colSpan={r.cols.length} className="text-center text-muted-foreground">{loading ? "লোড হচ্ছে…" : "কোনো তথ্য নেই"}</TableCell></TableRow>}
+                    {!rows.length && <TableRow><TableCell colSpan={r.cols.length} className="text-center text-muted-foreground">{loading ? "Loading…" : "No data"}</TableCell></TableRow>}
                   </TableBody>
                 </Table>
               </div>

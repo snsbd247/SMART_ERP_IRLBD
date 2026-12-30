@@ -19,7 +19,7 @@ import { CheckCircle, XCircle, Trash2, PackageCheck } from "lucide-react";
 type ReceiptType = "printing" | "store";
 
 const today = () => new Date().toISOString().split("T")[0];
-const err = (e: unknown) => toast.error(e instanceof Error ? e.message : "কাজটি করা গেল না");
+const err = (e: unknown) => toast.error(e instanceof Error ? e.message : "The action could not be completed");
 const num = (v: unknown) => Number(v || 0);
 
 interface Picked { qty: string }
@@ -84,8 +84,8 @@ const ReceivePage = ({ mode }: { mode: ReceiptType }) => {
       .filter(({ q }) => q > 0)
       .map(({ line, q }) => ({ entry_line_id: line.id, qty_sent: q, qty_received: q }));
 
-    if (!lines.length) { toast.error("অন্তত একটি লাইনে পরিমাণ দিন"); return; }
-    if (isStore && !head.warehouse_id) { toast.error("স্টোর/গুদাম বাছুন"); return; }
+    if (!lines.length) { toast.error("Enter a quantity on at least one line"); return; }
+    if (isStore && !head.warehouse_id) { toast.error("Select a store / warehouse"); return; }
 
     setSaving(true);
     try {
@@ -98,7 +98,7 @@ const ReceivePage = ({ mode }: { mode: ReceiptType }) => {
         warehouse_id: isStore ? head.warehouse_id : null,
         lines,
       });
-      toast.success("রিসিভ সংরক্ষিত (খসড়া) — অনুমোদন দিলে কার্যকর হবে");
+      toast.success("Receipt saved as draft — it takes effect once approved");
       load();
     } catch (e) { err(e); }
     setSaving(false);
@@ -110,60 +110,60 @@ const ReceivePage = ({ mode }: { mode: ReceiptType }) => {
   };
 
   const statusBadge = (s: string) =>
-    s === "approved" ? <Badge>অনুমোদিত</Badge>
-      : s === "cancelled" ? <Badge variant="destructive">বাতিল</Badge>
-        : <Badge variant="outline">খসড়া</Badge>;
+    s === "approved" ? <Badge>Approved</Badge>
+      : s === "cancelled" ? <Badge variant="destructive">Cancelled</Badge>
+        : <Badge variant="outline">Draft</Badge>;
 
   return (
     <div className="space-y-4 p-4">
       <div className="flex items-center gap-2">
         <PackageCheck className="h-5 w-5" />
-        <h1 className="text-xl font-semibold">{isStore ? "স্টোর — ফিনিশড গুডস রিসিভ" : "প্রিন্টিং — ফ্লোর থেকে রিসিভ"}</h1>
+        <h1 className="text-xl font-semibold">{isStore ? "Store — Finished Goods Receive" : "Printing — Receive from Floor"}</h1>
       </div>
 
       {isStore && (
         <p className="rounded border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900">
-          এই রিসিভ অনুমোদন দিলে রাউটের প্রতিটি ধাপের BOM অনুযায়ী কাঁচামাল কনজিউম হবে এবং ফিনিশড গুডস স্টকে যোগ হবে।
+          Approving this receipt consumes raw materials per the stage BOM of every step in the route and adds the finished goods to stock.
         </p>
       )}
 
       <Tabs defaultValue="new">
         <TabsList>
-          <TabsTrigger value="new">নতুন রিসিভ</TabsTrigger>
-          <TabsTrigger value="list">রিসিভ তালিকা</TabsTrigger>
+          <TabsTrigger value="new">New Receipt</TabsTrigger>
+          <TabsTrigger value="list">Receipt List</TabsTrigger>
         </TabsList>
 
         <TabsContent value="new">
           <Card><CardContent className="space-y-4 pt-4">
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-              <div><Label>তারিখ</Label><DateInput value={head.receipt_date} onChange={(v: string) => setHead({ ...head, receipt_date: v })} /></div>
+              <div><Label>Date</Label><DateInput value={head.receipt_date} onChange={(v: string) => setHead({ ...head, receipt_date: v })} /></div>
               <div>
-                <Label>শিফট</Label>
+                <Label>Shift</Label>
                 <Select value={head.shift_id} onValueChange={(v) => setHead({ ...head, shift_id: v })}>
-                  <SelectTrigger><SelectValue placeholder="শিফট" /></SelectTrigger>
+                  <SelectTrigger><SelectValue placeholder="Shift" /></SelectTrigger>
                   <SelectContent>{shifts.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
               <div>
-                <Label>যে সেকশন থেকে</Label>
+                <Label>From Section</Label>
                 <Select value={head.from_section_id} onValueChange={(v) => setHead({ ...head, from_section_id: v })}>
-                  <SelectTrigger><SelectValue placeholder="সেকশন" /></SelectTrigger>
+                  <SelectTrigger><SelectValue placeholder="Section" /></SelectTrigger>
                   <SelectContent>{sections.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
               {isStore ? (
                 <div>
-                  <Label>স্টোর / গুদাম</Label>
+                  <Label>Store / Warehouse</Label>
                   <Select value={head.warehouse_id} onValueChange={(v) => setHead({ ...head, warehouse_id: v })}>
-                    <SelectTrigger><SelectValue placeholder="গুদাম" /></SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder="Warehouse" /></SelectTrigger>
                     <SelectContent>{warehouses.map((w) => <SelectItem key={w.id} value={w.id}>{w.name}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
               ) : (
                 <div>
-                  <Label>যে সেকশনে যাবে</Label>
+                  <Label>To Section</Label>
                   <Select value={head.to_section_id} onValueChange={(v) => setHead({ ...head, to_section_id: v })}>
-                    <SelectTrigger><SelectValue placeholder="প্রিন্টিং সেকশন" /></SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder="Printing section" /></SelectTrigger>
                     <SelectContent>{mySections.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
@@ -171,16 +171,16 @@ const ReceivePage = ({ mode }: { mode: ReceiptType }) => {
             </div>
 
             <div className="flex items-center justify-between">
-              <Label>{isStore ? "স্টোরে পাঠানোর জন্য প্রস্তুত (ফাইনাল ধাপ)" : "প্রিন্টিং-এর জন্য অপেক্ষমাণ"}</Label>
-              <Button size="sm" variant="outline" onClick={pickAll} disabled={!pending.length}>সব নিন</Button>
+              <Label>{isStore ? "Ready to send to store (final stage)" : "Pending for printing"}</Label>
+              <Button size="sm" variant="outline" onClick={pickAll} disabled={!pending.length}>Take All</Button>
             </div>
 
             <Table>
               <TableHeader><TableRow>
-                <TableHead>এন্ট্রি নং</TableHead><TableHead>তারিখ</TableHead><TableHead>সেকশন</TableHead>
-                <TableHead>মেশিন</TableHead><TableHead>পণ্য</TableHead>
-                <TableHead className="text-right">উৎপাদন</TableHead><TableHead className="text-right">অবশিষ্ট</TableHead>
-                <TableHead className="w-32">রিসিভ পরিমাণ</TableHead>
+                <TableHead>Entry No</TableHead><TableHead>Date</TableHead><TableHead>Section</TableHead>
+                <TableHead>Machine</TableHead><TableHead>Product</TableHead>
+                <TableHead className="text-right">Produced</TableHead><TableHead className="text-right">Pending</TableHead>
+                <TableHead className="w-32">Receive Qty</TableHead>
               </TableRow></TableHeader>
               <TableBody>
                 {pending.map((l) => (
@@ -198,12 +198,12 @@ const ReceivePage = ({ mode }: { mode: ReceiptType }) => {
                     </TableCell>
                   </TableRow>
                 ))}
-                {!pending.length && <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground">{loading ? "লোড হচ্ছে…" : "অপেক্ষমাণ কিছু নেই"}</TableCell></TableRow>}
+                {!pending.length && <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground">{loading ? "Loading…" : "Nothing pending"}</TableCell></TableRow>}
               </TableBody>
             </Table>
 
             <div className="flex justify-end">
-              <Button onClick={save} disabled={saving || !pending.length}>{saving ? "সংরক্ষণ হচ্ছে…" : "রিসিভ সংরক্ষণ"}</Button>
+              <Button onClick={save} disabled={saving || !pending.length}>{saving ? "Saving…" : "Save Receipt"}</Button>
             </div>
           </CardContent></Card>
         </TabsContent>
@@ -212,10 +212,10 @@ const ReceivePage = ({ mode }: { mode: ReceiptType }) => {
           <Card><CardContent className="pt-4">
             <Table>
               <TableHeader><TableRow>
-                <TableHead>রিসিভ নং</TableHead><TableHead>তারিখ</TableHead><TableHead>থেকে</TableHead>
-                <TableHead className="text-right">পরিমাণ</TableHead>
-                {isStore && <TableHead className="text-right">মেটেরিয়াল খরচ</TableHead>}
-                <TableHead>স্ট্যাটাস</TableHead><TableHead></TableHead>
+                <TableHead>Receipt No</TableHead><TableHead>Date</TableHead><TableHead>From</TableHead>
+                <TableHead className="text-right">Quantity</TableHead>
+                {isStore && <TableHead className="text-right">Material Cost</TableHead>}
+                <TableHead>Status</TableHead><TableHead></TableHead>
               </TableRow></TableHeader>
               <TableBody>
                 {receipts.map((r) => {
@@ -232,24 +232,24 @@ const ReceivePage = ({ mode }: { mode: ReceiptType }) => {
                       <TableCell className="space-x-1 text-right">
                         {r.status === "draft" && (
                           <>
-                            <Button size="sm" onClick={() => act(productionApi.receipts.approve, r.id, "অনুমোদিত")}>
-                              <CheckCircle className="mr-1 h-3 w-3" /> অনুমোদন
+                            <Button size="sm" onClick={() => act(productionApi.receipts.approve, r.id, "Approved")}>
+                              <CheckCircle className="mr-1 h-3 w-3" /> Approve
                             </Button>
-                            <Button size="icon" variant="ghost" onClick={() => act(productionApi.receipts.remove, r.id, "মুছে ফেলা হয়েছে", "মুছে ফেলবেন?")}>
+                            <Button size="icon" variant="ghost" onClick={() => act(productionApi.receipts.remove, r.id, "Deleted", "Delete this receipt?")}>
                               <Trash2 className="h-4 w-4" />
                             </Button>
                           </>
                         )}
                         {r.status === "approved" && (
-                          <Button size="sm" variant="outline" disabled title="অনুমোদিত রিসিভ বাতিল করা যায় না">
-                            <XCircle className="mr-1 h-3 w-3" /> বাতিল
+                          <Button size="sm" variant="outline" disabled title="An approved receipt cannot be cancelled">
+                            <XCircle className="mr-1 h-3 w-3" /> Cancel
                           </Button>
                         )}
                       </TableCell>
                     </TableRow>
                   );
                 })}
-                {!receipts.length && <TableRow><TableCell colSpan={isStore ? 7 : 6} className="text-center text-muted-foreground">কোনো রিসিভ নেই</TableCell></TableRow>}
+                {!receipts.length && <TableRow><TableCell colSpan={isStore ? 7 : 6} className="text-center text-muted-foreground">No receipts</TableCell></TableRow>}
               </TableBody>
             </Table>
           </CardContent></Card>

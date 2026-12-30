@@ -18,7 +18,7 @@ import { toast } from "sonner";
 import { Plus, Trash2, CheckCircle, XCircle, ClipboardList } from "lucide-react";
 
 const today = () => new Date().toISOString().split("T")[0];
-const err = (e: unknown) => toast.error(e instanceof Error ? e.message : "কাজটি করা গেল না");
+const err = (e: unknown) => toast.error(e instanceof Error ? e.message : "The action could not be completed");
 
 interface LineForm {
   machine_id: string; mould_id: string; route_id: string; route_stage_id: string;
@@ -127,7 +127,7 @@ const ShiftEntryPage = () => {
   };
 
   const save = async () => {
-    if (!head.shift_id || !head.section_id) { toast.error("শিফট ও সেকশন দিন"); return; }
+    if (!head.shift_id || !head.section_id) { toast.error("Select a shift and a section"); return; }
     const payloadLines = lines
       .filter((l) => l.machine_id && (l.quantity_good > 0 || l.quantity_reject > 0))
       .map((l) => ({
@@ -141,13 +141,13 @@ const ShiftEntryPage = () => {
         downtime_minutes: l.downtime_minutes,
         remarks: l.remarks || null,
       }));
-    if (!payloadLines.length) { toast.error("অন্তত একটি মেশিন লাইন দিন"); return; }
+    if (!payloadLines.length) { toast.error("Add at least one machine line"); return; }
     setSaving(true);
     try {
       const payload = { ...head, lines: payloadLines };
       if (editId) await productionApi.entries.update(editId, payload);
       else await productionApi.entries.create(payload);
-      toast.success("প্রোডাকশন এন্ট্রি সংরক্ষিত"); setDlg(false); loadEntries();
+      toast.success("Production entry saved"); setDlg(false); loadEntries();
     } catch (e) { err(e); }
     setSaving(false);
   };
@@ -158,9 +158,9 @@ const ShiftEntryPage = () => {
   };
 
   const statusBadge = (s: string) =>
-    s === "approved" ? <Badge>অনুমোদিত</Badge>
-      : s === "cancelled" ? <Badge variant="destructive">বাতিল</Badge>
-        : <Badge variant="outline">খসড়া</Badge>;
+    s === "approved" ? <Badge>Approved</Badge>
+      : s === "cancelled" ? <Badge variant="destructive">Cancelled</Badge>
+        : <Badge variant="outline">Draft</Badge>;
 
   const routeStages = (routeId: string) => routes.find((r) => r.id === routeId)?.stages || [];
 
@@ -169,28 +169,28 @@ const ShiftEntryPage = () => {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <ClipboardList className="h-5 w-5" />
-          <h1 className="text-xl font-semibold">শিফট প্রোডাকশন এন্ট্রি</h1>
+          <h1 className="text-xl font-semibold">Shift Production Entry</h1>
         </div>
-        <Button onClick={openNew}><Plus className="mr-1 h-4 w-4" /> নতুন এন্ট্রি</Button>
+        <Button onClick={openNew}><Plus className="mr-1 h-4 w-4" /> New Entry</Button>
       </div>
 
       <Card><CardContent className="grid grid-cols-1 gap-3 pt-4 md:grid-cols-4">
-        <div><Label className="text-xs">তারিখ থেকে</Label><DateInput value={filters.date_from} onChange={(v: string) => setFilters({ ...filters, date_from: v })} /></div>
-        <div><Label className="text-xs">তারিখ পর্যন্ত</Label><DateInput value={filters.date_to} onChange={(v: string) => setFilters({ ...filters, date_to: v })} /></div>
+        <div><Label className="text-xs">Date From</Label><DateInput value={filters.date_from} onChange={(v: string) => setFilters({ ...filters, date_from: v })} /></div>
+        <div><Label className="text-xs">Date To</Label><DateInput value={filters.date_to} onChange={(v: string) => setFilters({ ...filters, date_to: v })} /></div>
         <div>
-          <Label className="text-xs">সেকশন</Label>
+          <Label className="text-xs">Section</Label>
           <Select value={filters.section_id || "all"} onValueChange={(v) => setFilters({ ...filters, section_id: v === "all" ? "" : v })}>
             <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent><SelectItem value="all">সব</SelectItem>{sections.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
+            <SelectContent><SelectItem value="all">All</SelectItem>{sections.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
           </Select>
         </div>
         <div>
-          <Label className="text-xs">স্ট্যাটাস</Label>
+          <Label className="text-xs">Status</Label>
           <Select value={filters.status || "all"} onValueChange={(v) => setFilters({ ...filters, status: v === "all" ? "" : v })}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">সব</SelectItem><SelectItem value="draft">খসড়া</SelectItem>
-              <SelectItem value="approved">অনুমোদিত</SelectItem><SelectItem value="cancelled">বাতিল</SelectItem>
+              <SelectItem value="all">All</SelectItem><SelectItem value="draft">Draft</SelectItem>
+              <SelectItem value="approved">Approved</SelectItem><SelectItem value="cancelled">Cancelled</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -199,10 +199,10 @@ const ShiftEntryPage = () => {
       <Card><CardContent className="pt-4">
         <Table>
           <TableHeader><TableRow>
-            <TableHead>এন্ট্রি নং</TableHead><TableHead>তারিখ</TableHead><TableHead>শিফট</TableHead>
-            <TableHead>সেকশন</TableHead><TableHead>ধাপ</TableHead>
-            <TableHead className="text-right">ভালো</TableHead><TableHead className="text-right">রিজেক্ট</TableHead>
-            <TableHead>স্ট্যাটাস</TableHead><TableHead></TableHead>
+            <TableHead>Entry No</TableHead><TableHead>Date</TableHead><TableHead>Shift</TableHead>
+            <TableHead>Section</TableHead><TableHead>Stage</TableHead>
+            <TableHead className="text-right">Good</TableHead><TableHead className="text-right">Reject</TableHead>
+            <TableHead>Status</TableHead><TableHead></TableHead>
           </TableRow></TableHeader>
           <TableBody>
             {entries.map((e) => {
@@ -214,26 +214,26 @@ const ShiftEntryPage = () => {
                   <TableCell>{e.entry_date?.slice(0, 10)}</TableCell>
                   <TableCell>{e.shift?.name || "—"}</TableCell>
                   <TableCell>{e.section?.name || "—"}</TableCell>
-                  <TableCell>{e.stage_type === "printing" ? "প্রিন্টিং" : "মোল্ডিং"}</TableCell>
+                  <TableCell>{e.stage_type === "printing" ? "Printing" : "Moulding"}</TableCell>
                   <TableCell className="text-right">{good.toLocaleString()}</TableCell>
                   <TableCell className="text-right">{rej.toLocaleString()}</TableCell>
                   <TableCell>{statusBadge(e.status)}</TableCell>
                   <TableCell className="space-x-1 text-right">
                     {e.status === "draft" && (
                       <>
-                        <Button size="sm" variant="outline" onClick={() => openEdit(e)}>সম্পাদনা</Button>
-                        <Button size="sm" onClick={() => act(productionApi.entries.approve, e.id, "অনুমোদিত")}>
-                          <CheckCircle className="mr-1 h-3 w-3" /> অনুমোদন
+                        <Button size="sm" variant="outline" onClick={() => openEdit(e)}>Edit</Button>
+                        <Button size="sm" onClick={() => act(productionApi.entries.approve, e.id, "Approved")}>
+                          <CheckCircle className="mr-1 h-3 w-3" /> Approve
                         </Button>
                       </>
                     )}
                     {e.status === "approved" && (
-                      <Button size="sm" variant="outline" onClick={() => act(productionApi.entries.cancel, e.id, "বাতিল করা হয়েছে", "এই এন্ট্রি বাতিল করবেন?")}>
-                        <XCircle className="mr-1 h-3 w-3" /> বাতিল
+                      <Button size="sm" variant="outline" onClick={() => act(productionApi.entries.cancel, e.id, "Cancelled", "Cancel this entry?")}>
+                        <XCircle className="mr-1 h-3 w-3" /> Cancel
                       </Button>
                     )}
                     {e.status === "draft" && (
-                      <Button size="icon" variant="ghost" onClick={() => act(productionApi.entries.remove, e.id, "মুছে ফেলা হয়েছে", "মুছে ফেলবেন?")}>
+                      <Button size="icon" variant="ghost" onClick={() => act(productionApi.entries.remove, e.id, "Deleted", "Delete this entry?")}>
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     )}
@@ -241,57 +241,57 @@ const ShiftEntryPage = () => {
                 </TableRow>
               );
             })}
-            {!entries.length && <TableRow><TableCell colSpan={9} className="text-center text-muted-foreground">{loading ? "লোড হচ্ছে…" : "কোনো এন্ট্রি নেই"}</TableCell></TableRow>}
+            {!entries.length && <TableRow><TableCell colSpan={9} className="text-center text-muted-foreground">{loading ? "Loading…" : "No entries"}</TableCell></TableRow>}
           </TableBody>
         </Table>
       </CardContent></Card>
 
       <Dialog open={dlg} onOpenChange={setDlg}>
         <DialogContent className="max-w-6xl">
-          <DialogHeader><DialogTitle>{editId ? "এন্ট্রি সম্পাদনা" : "শিফট প্রোডাকশন এন্ট্রি"}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{editId ? "Edit Entry" : "Shift Production Entry"}</DialogTitle></DialogHeader>
 
           <div className="grid grid-cols-4 gap-3">
-            <div><Label>তারিখ</Label><DateInput value={head.entry_date} onChange={(v: string) => setHead({ ...head, entry_date: v })} /></div>
+            <div><Label>Date</Label><DateInput value={head.entry_date} onChange={(v: string) => setHead({ ...head, entry_date: v })} /></div>
             <div>
-              <Label>শিফট</Label>
+              <Label>Shift</Label>
               <Select value={head.shift_id} onValueChange={(v) => setHead({ ...head, shift_id: v })}>
-                <SelectTrigger><SelectValue placeholder="শিফট" /></SelectTrigger>
+                <SelectTrigger><SelectValue placeholder="Shift" /></SelectTrigger>
                 <SelectContent>{shifts.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
               </Select>
             </div>
             <div>
-              <Label>সেকশন</Label>
+              <Label>Section</Label>
               <Select value={head.section_id} onValueChange={(v) => setHead({ ...head, section_id: v })}>
-                <SelectTrigger><SelectValue placeholder="সেকশন" /></SelectTrigger>
+                <SelectTrigger><SelectValue placeholder="Section" /></SelectTrigger>
                 <SelectContent>{sections.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
               </Select>
             </div>
             <div>
-              <Label>ধাপ</Label>
+              <Label>Stage</Label>
               <Select value={head.stage_type} onValueChange={(v) => setHead({ ...head, stage_type: v as StageType })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent><SelectItem value="moulding">মোল্ডিং</SelectItem><SelectItem value="printing">প্রিন্টিং</SelectItem></SelectContent>
+                <SelectContent><SelectItem value="moulding">Moulding</SelectItem><SelectItem value="printing">Printing</SelectItem></SelectContent>
               </Select>
             </div>
           </div>
 
           <div className="mt-2 space-y-2">
             <div className="flex items-center justify-between">
-              <Label>মেশিনভিত্তিক উৎপাদন</Label>
-              <Button size="sm" variant="outline" onClick={() => setLines([...lines, blankLine()])}><Plus className="mr-1 h-3 w-3" /> লাইন যোগ</Button>
+              <Label>Production by Machine</Label>
+              <Button size="sm" variant="outline" onClick={() => setLines([...lines, blankLine()])}><Plus className="mr-1 h-3 w-3" /> Add Line</Button>
             </div>
             <div className="max-h-[45vh] overflow-auto">
               <Table>
                 <TableHeader><TableRow>
-                  <TableHead className="w-[14%]">মেশিন</TableHead>
-                  {head.stage_type === "moulding" && <TableHead className="w-[14%]">মোল্ড</TableHead>}
-                  <TableHead className="w-[16%]">রাউট / ধাপ</TableHead>
-                  <TableHead className="w-[9%]">রান (মি.)</TableHead>
-                  <TableHead className="w-[9%]">ডাউনটাইম</TableHead>
-                  <TableHead className="w-[10%]">ভালো পিস</TableHead>
-                  <TableHead className="w-[9%]">রিজেক্ট</TableHead>
-                  <TableHead className="w-[10%] text-right">টার্গেট</TableHead>
-                  <TableHead className="w-[7%] text-right">দক্ষতা</TableHead>
+                  <TableHead className="w-[14%]">Machine</TableHead>
+                  {head.stage_type === "moulding" && <TableHead className="w-[14%]">Mould</TableHead>}
+                  <TableHead className="w-[16%]">Route / Stage</TableHead>
+                  <TableHead className="w-[9%]">Run (min)</TableHead>
+                  <TableHead className="w-[9%]">Downtime</TableHead>
+                  <TableHead className="w-[10%]">Good Pcs</TableHead>
+                  <TableHead className="w-[9%]">Reject</TableHead>
+                  <TableHead className="w-[10%] text-right">Target</TableHead>
+                  <TableHead className="w-[7%] text-right">Efficiency</TableHead>
                   <TableHead></TableHead>
                 </TableRow></TableHeader>
                 <TableBody>
@@ -299,30 +299,30 @@ const ShiftEntryPage = () => {
                     <TableRow key={i}>
                       <TableCell>
                         <Select value={l.machine_id} onValueChange={(v) => { setLine(i, { machine_id: v }); refreshCapacity(i, { ...l, machine_id: v }); }}>
-                          <SelectTrigger><SelectValue placeholder="মেশিন" /></SelectTrigger>
+                          <SelectTrigger><SelectValue placeholder="Machine" /></SelectTrigger>
                           <SelectContent>{stageMachines.map((m) => <SelectItem key={m.id} value={m.id}>{m.code}</SelectItem>)}</SelectContent>
                         </Select>
                       </TableCell>
                       {head.stage_type === "moulding" && (
                         <TableCell>
                           <Select value={l.mould_id} onValueChange={(v) => { setLine(i, { mould_id: v }); refreshCapacity(i, { ...l, mould_id: v }); }}>
-                            <SelectTrigger><SelectValue placeholder="মোল্ড" /></SelectTrigger>
+                            <SelectTrigger><SelectValue placeholder="Mould" /></SelectTrigger>
                             <SelectContent>{moulds.map((m) => <SelectItem key={m.id} value={m.id}>{m.code}</SelectItem>)}</SelectContent>
                           </Select>
                         </TableCell>
                       )}
                       <TableCell>
                         <Select value={l.route_id} onValueChange={(v) => setLine(i, { route_id: v, route_stage_id: "" })}>
-                          <SelectTrigger><SelectValue placeholder="রাউট" /></SelectTrigger>
+                          <SelectTrigger><SelectValue placeholder="Route" /></SelectTrigger>
                           <SelectContent>{routes.map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}</SelectContent>
                         </Select>
                         {l.route_id && (
                           <Select value={l.route_stage_id} onValueChange={(v) => setLine(i, { route_stage_id: v })}>
-                            <SelectTrigger className="mt-1"><SelectValue placeholder="ধাপ" /></SelectTrigger>
+                            <SelectTrigger className="mt-1"><SelectValue placeholder="Stage" /></SelectTrigger>
                             <SelectContent>
                               {routeStages(l.route_id).map((s) => (
                                 <SelectItem key={s.id} value={s.id!}>
-                                  {s.seq}. {s.stage_type === "printing" ? "প্রিন্টিং" : "মোল্ডিং"}{s.is_final ? " (ফাইনাল)" : ""}
+                                  {s.seq}. {s.stage_type === "printing" ? "Printing" : "Moulding"}{s.is_final ? " (Final)" : ""}
                                 </SelectItem>
                               ))}
                             </SelectContent>
@@ -335,7 +335,7 @@ const ShiftEntryPage = () => {
                       <TableCell><Input type="number" value={l.quantity_reject} onChange={(e) => setLine(i, { quantity_reject: Number(e.target.value) })} /></TableCell>
                       <TableCell className="text-right text-sm">
                         {target(l) ? target(l).toLocaleString() : "—"}
-                        {l.pieces_per_minute ? <div className="text-xs text-muted-foreground">{l.pieces_per_minute.toFixed(1)} পিস/মি.</div> : null}
+                        {l.pieces_per_minute ? <div className="text-xs text-muted-foreground">{l.pieces_per_minute.toFixed(1)} pcs/min</div> : null}
                       </TableCell>
                       <TableCell className="text-right text-sm font-medium">{effPct(l)}{target(l) ? "%" : ""}</TableCell>
                       <TableCell>
@@ -346,15 +346,15 @@ const ShiftEntryPage = () => {
                 </TableBody>
               </Table>
             </div>
-            <div><Label>মন্তব্য</Label><Textarea rows={2} value={head.notes} onChange={(e) => setHead({ ...head, notes: e.target.value })} /></div>
+            <div><Label>Notes</Label><Textarea rows={2} value={head.notes} onChange={(e) => setHead({ ...head, notes: e.target.value })} /></div>
             <p className="text-xs text-muted-foreground">
-              এই এন্ট্রিতে কোনো স্টক নড়বে না। কাঁচামাল কনজিউম হবে স্টোর যখন ফিনিশড গুডস রিসিভ করবে তখন।
+              This entry does not move any stock. Raw materials are consumed when the store receives the finished goods.
             </p>
           </div>
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDlg(false)}>বাতিল</Button>
-            <Button onClick={save} disabled={saving}>{saving ? "সংরক্ষণ হচ্ছে…" : "সংরক্ষণ"}</Button>
+            <Button variant="outline" onClick={() => setDlg(false)}>Cancel</Button>
+            <Button onClick={save} disabled={saving}>{saving ? "Saving…" : "Save"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

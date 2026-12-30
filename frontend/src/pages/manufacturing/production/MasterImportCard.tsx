@@ -8,9 +8,9 @@ import { toast } from "sonner";
 import { Upload, Download } from "lucide-react";
 
 const KINDS: { value: ImportKind; label: string }[] = [
-  { value: "machines", label: "মেশিন" },
-  { value: "moulds", label: "মোল্ড" },
-  { value: "cycle-times", label: "সাইকেল টাইম" },
+  { value: "machines", label: "Machines" },
+  { value: "moulds", label: "Moulds" },
+  { value: "cycle-times", label: "Cycle Times" },
 ];
 
 /** Split one CSV line, honouring double-quoted fields. */
@@ -70,14 +70,14 @@ export default function MasterImportCard({ onImported }: { onImported?: () => vo
     setErrors([]);
     try {
       const rows = parseCsv(await file.text());
-      if (!rows.length) { toast.error("ফাইলে কোনো সারি পাওয়া যায়নি"); return; }
+      if (!rows.length) { toast.error("No rows found in the file"); return; }
       const res = await productionApi.imports.upload(kind, rows);
-      toast.success(`${res.imported} টি সারি ইমপোর্ট হয়েছে`);
+      toast.success(`${res.imported} rows imported`);
       onImported?.();
     } catch (e: any) {
       const rowErrors = e?.errors;
       if (Array.isArray(rowErrors)) setErrors(rowErrors as RowError[]);
-      toast.error(e?.message || "ইমপোর্ট ব্যর্থ হয়েছে");
+      toast.error(e?.message || "Import failed");
     } finally {
       setBusy(false);
     }
@@ -86,13 +86,14 @@ export default function MasterImportCard({ onImported }: { onImported?: () => vo
   return (
     <Card><CardContent className="space-y-4 pt-4">
       <p className="text-sm text-muted-foreground">
-        CSV ফাইল থেকে মাস্টার ডেটা একসাথে তোলা যাবে। <code>code</code> মিলিয়ে সারি আপডেট হয়,
-        তাই একই ফাইল আবার দিলে ডুপ্লিকেট হবে না। একটি সারিতেও ভুল থাকলে কিছুই সেভ হয় না।
+        Bulk-load master data from a CSV file. Rows are matched on <code>code</code>, so
+        re-uploading the same file updates them instead of creating duplicates. If any single
+        row is invalid, nothing is saved.
       </p>
 
       <div className="grid gap-3 sm:grid-cols-3">
         <div>
-          <Label>কী ইমপোর্ট করবেন</Label>
+          <Label>What to import</Label>
           <Select value={kind} onValueChange={(v) => setKind(v as ImportKind)}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -102,13 +103,13 @@ export default function MasterImportCard({ onImported }: { onImported?: () => vo
         </div>
         <div className="flex items-end">
           <Button variant="outline" onClick={downloadTemplate} disabled={!headers.length}>
-            <Download className="mr-1 h-4 w-4" /> টেমপ্লেট নামান
+            <Download className="mr-1 h-4 w-4" /> Download template
           </Button>
         </div>
         <div className="flex items-end">
           <Button asChild disabled={busy}>
             <label className="cursor-pointer">
-              <Upload className="mr-1 h-4 w-4" /> {busy ? "আপলোড হচ্ছে…" : "CSV আপলোড"}
+              <Upload className="mr-1 h-4 w-4" /> {busy ? "Uploading…" : "Upload CSV"}
               <input
                 type="file"
                 accept=".csv,text/csv"
@@ -122,19 +123,19 @@ export default function MasterImportCard({ onImported }: { onImported?: () => vo
 
       {headers.length > 0 && (
         <div className="text-xs text-muted-foreground">
-          কলাম: <code>{headers.join(", ")}</code>
+          Columns: <code>{headers.join(", ")}</code>
         </div>
       )}
 
       {errors.length > 0 && (
         <div className="rounded border border-destructive/40 bg-destructive/5 p-3 text-sm">
-          <div className="mb-1 font-medium">ফাইলে ভুল আছে — কিছুই ইমপোর্ট হয়নি:</div>
+          <div className="mb-1 font-medium">The file has errors — nothing was imported:</div>
           <ul className="list-inside list-disc space-y-0.5">
             {errors.slice(0, 20).map((er, i) => (
-              <li key={i}>সারি {er.row}: {er.message}</li>
+              <li key={i}>Row {er.row}: {er.message}</li>
             ))}
           </ul>
-          {errors.length > 20 && <div className="mt-1">…আরও {errors.length - 20} টি</div>}
+          {errors.length > 20 && <div className="mt-1">…and {errors.length - 20} more</div>}
         </div>
       )}
     </CardContent></Card>

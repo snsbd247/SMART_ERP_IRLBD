@@ -20,7 +20,7 @@ import MasterImportCard from "./MasterImportCard";
 
 interface Opt { id: string; label: string }
 
-const err = (e: unknown) => toast.error(e instanceof Error ? e.message : "কাজটি করা গেল না");
+const err = (e: unknown) => toast.error(e instanceof Error ? e.message : "The action could not be completed");
 
 const ProductionSetupPage = () => {
   const [sections, setSections] = useState<ProdSection[]>([]);
@@ -76,7 +76,7 @@ const ProductionSetupPage = () => {
     try {
       if (secEdit) await productionApi.sections.update(secEdit, secForm);
       else await productionApi.sections.create(secForm);
-      toast.success("সেকশন সংরক্ষিত"); setSecDlg(false); reload();
+      toast.success("Section saved"); setSecDlg(false); reload();
     } catch (e) { err(e); }
   };
 
@@ -88,7 +88,7 @@ const ProductionSetupPage = () => {
     try {
       if (shfEdit) await productionApi.shifts.update(shfEdit, shfForm);
       else await productionApi.shifts.create(shfForm);
-      toast.success("শিফট সংরক্ষিত"); setShfDlg(false); reload();
+      toast.success("Shift saved"); setShfDlg(false); reload();
     } catch (e) { err(e); }
   };
 
@@ -101,7 +101,7 @@ const ProductionSetupPage = () => {
       const payload = { ...macForm, section_id: macForm.section_id || null };
       if (macEdit) await productionApi.machines.update(macEdit, payload);
       else await productionApi.machines.create(payload);
-      toast.success("মেশিন সংরক্ষিত"); setMacDlg(false); reload();
+      toast.success("Machine saved"); setMacDlg(false); reload();
     } catch (e) { err(e); }
   };
 
@@ -118,7 +118,7 @@ const ProductionSetupPage = () => {
       };
       if (mldEdit) await productionApi.moulds.update(mldEdit, payload);
       else await productionApi.moulds.create(payload);
-      toast.success("মোল্ড সংরক্ষিত"); setMldDlg(false); reload();
+      toast.success("Mould saved"); setMldDlg(false); reload();
     } catch (e) { err(e); }
   };
 
@@ -126,7 +126,7 @@ const ProductionSetupPage = () => {
   const [incDlg, setIncDlg] = useState(false);
   const [incForm, setIncForm] = useState({ section_id: "", shift_id: "", user_id: "" });
   const saveIncharge = async () => {
-    try { await productionApi.incharges.create(incForm); toast.success("ইনচার্জ যুক্ত"); setIncDlg(false); reload(); }
+    try { await productionApi.incharges.create(incForm); toast.success("In-charge added"); setIncDlg(false); reload(); }
     catch (e) { err(e); }
   };
 
@@ -145,7 +145,7 @@ const ProductionSetupPage = () => {
       };
       if (cycEdit) await productionApi.cycleTimes.update(cycEdit, payload);
       else await productionApi.cycleTimes.create(payload);
-      toast.success("সাইকেল টাইম সংরক্ষিত"); setCycDlg(false); reload();
+      toast.success("Cycle time saved"); setCycDlg(false); reload();
     } catch (e) { err(e); }
   };
   const ppm = (c: ProdCycleTime) => {
@@ -181,13 +181,13 @@ const ProductionSetupPage = () => {
       };
       if (rtEdit) await productionApi.routes.update(rtEdit, payload);
       else await productionApi.routes.create(payload);
-      toast.success("রাউট সংরক্ষিত"); setRtDlg(false); reload();
+      toast.success("Route saved"); setRtDlg(false); reload();
     } catch (e) { err(e); }
   };
 
   const del = async (fn: (id: string) => Promise<void>, id: string) => {
-    if (!window.confirm("মুছে ফেলবেন?")) return;
-    try { await fn(id); toast.success("মুছে ফেলা হয়েছে"); reload(); } catch (e) { err(e); }
+    if (!window.confirm("Delete this?")) return;
+    try { await fn(id); toast.success("Deleted"); reload(); } catch (e) { err(e); }
   };
 
   const machineOpts = useMemo(() => machines.map((m) => ({ id: m.id, label: `${m.code} — ${m.name}` })), [machines]);
@@ -196,20 +196,20 @@ const ProductionSetupPage = () => {
     <div className="space-y-4 p-4">
       <div className="flex items-center gap-2">
         <Settings2 className="h-5 w-5" />
-        <h1 className="text-xl font-semibold">প্রোডাকশন সেটআপ</h1>
-        {loading && <span className="text-sm text-muted-foreground">লোড হচ্ছে…</span>}
+        <h1 className="text-xl font-semibold">Production Setup</h1>
+        {loading && <span className="text-sm text-muted-foreground">Loading…</span>}
       </div>
 
       <Tabs defaultValue="machines">
         <TabsList className="flex-wrap">
-          <TabsTrigger value="machines">মেশিন</TabsTrigger>
-          <TabsTrigger value="moulds">মোল্ড</TabsTrigger>
-          <TabsTrigger value="cycles">সাইকেল টাইম</TabsTrigger>
-          <TabsTrigger value="routes">রাউট</TabsTrigger>
-          <TabsTrigger value="sections">সেকশন</TabsTrigger>
-          <TabsTrigger value="shifts">শিফট</TabsTrigger>
-          <TabsTrigger value="incharges">শিফট ইনচার্জ</TabsTrigger>
-          <TabsTrigger value="import">CSV ইমপোর্ট</TabsTrigger>
+          <TabsTrigger value="machines">Machines</TabsTrigger>
+          <TabsTrigger value="moulds">Moulds</TabsTrigger>
+          <TabsTrigger value="cycles">Cycle Times</TabsTrigger>
+          <TabsTrigger value="routes">Routes</TabsTrigger>
+          <TabsTrigger value="sections">Sections</TabsTrigger>
+          <TabsTrigger value="shifts">Shifts</TabsTrigger>
+          <TabsTrigger value="incharges">Shift In-charge</TabsTrigger>
+          <TabsTrigger value="import">CSV Import</TabsTrigger>
         </TabsList>
 
         {/* Machines */}
@@ -217,20 +217,20 @@ const ProductionSetupPage = () => {
           <Card><CardContent className="pt-4">
             <div className="mb-3 flex justify-end">
               <Button onClick={() => { setMacEdit(null); setMacForm({ code: "", name: "", machine_class: "moulding", machine_type: "ibm", section_id: "" }); setMacDlg(true); }}>
-                <Plus className="mr-1 h-4 w-4" /> নতুন মেশিন
+                <Plus className="mr-1 h-4 w-4" /> New Machine
               </Button>
             </div>
             <Table>
               <TableHeader><TableRow>
-                <TableHead>কোড</TableHead><TableHead>নাম</TableHead><TableHead>শ্রেণি</TableHead>
-                <TableHead>ধরন</TableHead><TableHead>সেকশন</TableHead><TableHead></TableHead>
+                <TableHead>Code</TableHead><TableHead>Name</TableHead><TableHead>Class</TableHead>
+                <TableHead>Type</TableHead><TableHead>Section</TableHead><TableHead></TableHead>
               </TableRow></TableHeader>
               <TableBody>
                 {machines.map((m) => (
                   <TableRow key={m.id}>
                     <TableCell className="font-mono">{m.code}</TableCell>
                     <TableCell>{m.name}</TableCell>
-                    <TableCell><Badge variant={m.machine_class === "printing" ? "secondary" : "default"}>{m.machine_class === "printing" ? "প্রিন্টিং" : "মোল্ডিং"}</Badge></TableCell>
+                    <TableCell><Badge variant={m.machine_class === "printing" ? "secondary" : "default"}>{m.machine_class === "printing" ? "Printing" : "Moulding"}</Badge></TableCell>
                     <TableCell className="uppercase">{m.machine_type}</TableCell>
                     <TableCell>{m.section?.name || "—"}</TableCell>
                     <TableCell className="text-right">
@@ -239,7 +239,7 @@ const ProductionSetupPage = () => {
                     </TableCell>
                   </TableRow>
                 ))}
-                {!machines.length && <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground">কোনো মেশিন নেই</TableCell></TableRow>}
+                {!machines.length && <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground">No machines</TableCell></TableRow>}
               </TableBody>
             </Table>
           </CardContent></Card>
@@ -250,20 +250,20 @@ const ProductionSetupPage = () => {
           <Card><CardContent className="pt-4">
             <div className="mb-3 flex justify-end">
               <Button onClick={() => { setMldEdit(null); setMldForm({ code: "", name: "", ownership: "own", customer_id: "", cavity_count: 1, product_id: "", machine_ids: [] }); setMldDlg(true); }}>
-                <Plus className="mr-1 h-4 w-4" /> নতুন মোল্ড
+                <Plus className="mr-1 h-4 w-4" /> New Mould
               </Button>
             </div>
             <Table>
               <TableHeader><TableRow>
-                <TableHead>কোড</TableHead><TableHead>নাম</TableHead><TableHead>মালিকানা</TableHead>
-                <TableHead className="text-right">ক্যাভিটি</TableHead><TableHead>পণ্য</TableHead><TableHead></TableHead>
+                <TableHead>Code</TableHead><TableHead>Name</TableHead><TableHead>Ownership</TableHead>
+                <TableHead className="text-right">Cavity</TableHead><TableHead>Product</TableHead><TableHead></TableHead>
               </TableRow></TableHeader>
               <TableBody>
                 {moulds.map((m) => (
                   <TableRow key={m.id}>
                     <TableCell className="font-mono">{m.code}</TableCell>
                     <TableCell>{m.name}</TableCell>
-                    <TableCell>{m.ownership === "own" ? <Badge>নিজস্ব</Badge> : <Badge variant="secondary">{m.customer?.name || "কাস্টমার"}</Badge>}</TableCell>
+                    <TableCell>{m.ownership === "own" ? <Badge>Own</Badge> : <Badge variant="secondary">{m.customer?.name || "Customer"}</Badge>}</TableCell>
                     <TableCell className="text-right">{m.cavity_count}</TableCell>
                     <TableCell>{m.product?.item_name || itemName(m.product_id)}</TableCell>
                     <TableCell className="text-right">
@@ -272,7 +272,7 @@ const ProductionSetupPage = () => {
                     </TableCell>
                   </TableRow>
                 ))}
-                {!moulds.length && <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground">কোনো মোল্ড নেই</TableCell></TableRow>}
+                {!moulds.length && <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground">No moulds</TableCell></TableRow>}
               </TableBody>
             </Table>
           </CardContent></Card>
@@ -283,18 +283,18 @@ const ProductionSetupPage = () => {
           <Card><CardContent className="pt-4">
             <div className="mb-3 flex justify-end">
               <Button onClick={() => { setCycEdit(null); setCycForm({ machine_id: "", mould_id: "", product_id: "", cycle_seconds: 0, cavity_override: "" }); setCycDlg(true); }}>
-                <Plus className="mr-1 h-4 w-4" /> নতুন সাইকেল টাইম
+                <Plus className="mr-1 h-4 w-4" /> New Cycle Time
               </Button>
             </div>
             <Table>
               <TableHeader><TableRow>
-                <TableHead>মেশিন</TableHead><TableHead>মোল্ড</TableHead><TableHead>পণ্য</TableHead>
-                <TableHead className="text-right">সাইকেল (সে.)</TableHead><TableHead className="text-right">পিস/মিনিট</TableHead><TableHead></TableHead>
+                <TableHead>Machine</TableHead><TableHead>Mould</TableHead><TableHead>Product</TableHead>
+                <TableHead className="text-right">Cycle (sec)</TableHead><TableHead className="text-right">Pcs/Minute</TableHead><TableHead></TableHead>
               </TableRow></TableHeader>
               <TableBody>
                 {cycles.map((c) => (
                   <TableRow key={c.id}>
-                    <TableCell>{c.machine ? `${c.machine.code}` : "যেকোনো"}</TableCell>
+                    <TableCell>{c.machine ? `${c.machine.code}` : "Any"}</TableCell>
                     <TableCell>{c.mould?.code || "—"}</TableCell>
                     <TableCell>{c.product?.item_name || itemName(c.product_id)}</TableCell>
                     <TableCell className="text-right">{c.cycle_seconds}</TableCell>
@@ -305,7 +305,7 @@ const ProductionSetupPage = () => {
                     </TableCell>
                   </TableRow>
                 ))}
-                {!cycles.length && <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground">কোনো সাইকেল টাইম নেই</TableCell></TableRow>}
+                {!cycles.length && <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground">No cycle times</TableCell></TableRow>}
               </TableBody>
             </Table>
           </CardContent></Card>
@@ -315,25 +315,25 @@ const ProductionSetupPage = () => {
         <TabsContent value="routes">
           <Card><CardContent className="pt-4">
             <div className="mb-3 flex justify-end">
-              <Button onClick={() => openRoute()}><Plus className="mr-1 h-4 w-4" /> নতুন রাউট</Button>
+              <Button onClick={() => openRoute()}><Plus className="mr-1 h-4 w-4" /> New Route</Button>
             </div>
             <Table>
               <TableHeader><TableRow>
-                <TableHead>নাম</TableHead><TableHead>ফাইনাল পণ্য</TableHead><TableHead>ধাপ</TableHead><TableHead></TableHead>
+                <TableHead>Name</TableHead><TableHead>Final Product</TableHead><TableHead>Stages</TableHead><TableHead></TableHead>
               </TableRow></TableHeader>
               <TableBody>
                 {routes.map((r) => (
                   <TableRow key={r.id}>
                     <TableCell>{r.name}</TableCell>
                     <TableCell>{r.product?.item_name || itemName(r.product_id)}</TableCell>
-                    <TableCell>{(r.stages || []).map((s) => (s.stage_type === "moulding" ? "মোল্ডিং" : "প্রিন্টিং")).join(" → ") || "—"}</TableCell>
+                    <TableCell>{(r.stages || []).map((s) => (s.stage_type === "moulding" ? "Moulding" : "Printing")).join(" → ") || "—"}</TableCell>
                     <TableCell className="text-right">
                       <Button size="icon" variant="ghost" onClick={() => openRoute(r)}><Pencil className="h-4 w-4" /></Button>
                       <Button size="icon" variant="ghost" onClick={() => del(productionApi.routes.remove, r.id)}><Trash2 className="h-4 w-4" /></Button>
                     </TableCell>
                   </TableRow>
                 ))}
-                {!routes.length && <TableRow><TableCell colSpan={4} className="text-center text-muted-foreground">কোনো রাউট নেই</TableCell></TableRow>}
+                {!routes.length && <TableRow><TableCell colSpan={4} className="text-center text-muted-foreground">No routes</TableCell></TableRow>}
               </TableBody>
             </Table>
           </CardContent></Card>
@@ -343,10 +343,10 @@ const ProductionSetupPage = () => {
         <TabsContent value="sections">
           <Card><CardContent className="pt-4">
             <div className="mb-3 flex justify-end">
-              <Button onClick={() => { setSecEdit(null); setSecForm({ code: "", name: "", notes: "" }); setSecDlg(true); }}><Plus className="mr-1 h-4 w-4" /> নতুন সেকশন</Button>
+              <Button onClick={() => { setSecEdit(null); setSecForm({ code: "", name: "", notes: "" }); setSecDlg(true); }}><Plus className="mr-1 h-4 w-4" /> New Section</Button>
             </div>
             <Table>
-              <TableHeader><TableRow><TableHead>কোড</TableHead><TableHead>নাম</TableHead><TableHead></TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Code</TableHead><TableHead>Name</TableHead><TableHead></TableHead></TableRow></TableHeader>
               <TableBody>
                 {sections.map((s) => (
                   <TableRow key={s.id}>
@@ -367,10 +367,10 @@ const ProductionSetupPage = () => {
         <TabsContent value="shifts">
           <Card><CardContent className="pt-4">
             <div className="mb-3 flex justify-end">
-              <Button onClick={() => { setShfEdit(null); setShfForm({ code: "", name: "", start_time: "08:00", end_time: "20:00" }); setShfDlg(true); }}><Plus className="mr-1 h-4 w-4" /> নতুন শিফট</Button>
+              <Button onClick={() => { setShfEdit(null); setShfForm({ code: "", name: "", start_time: "08:00", end_time: "20:00" }); setShfDlg(true); }}><Plus className="mr-1 h-4 w-4" /> New Shift</Button>
             </div>
             <Table>
-              <TableHeader><TableRow><TableHead>কোড</TableHead><TableHead>নাম</TableHead><TableHead>সময়</TableHead><TableHead></TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Code</TableHead><TableHead>Name</TableHead><TableHead>Time</TableHead><TableHead></TableHead></TableRow></TableHeader>
               <TableBody>
                 {shifts.map((s) => (
                   <TableRow key={s.id}>
@@ -392,10 +392,10 @@ const ProductionSetupPage = () => {
         <TabsContent value="incharges">
           <Card><CardContent className="pt-4">
             <div className="mb-3 flex justify-end">
-              <Button onClick={() => { setIncForm({ section_id: "", shift_id: "", user_id: "" }); setIncDlg(true); }}><Plus className="mr-1 h-4 w-4" /> ইনচার্জ যুক্ত করুন</Button>
+              <Button onClick={() => { setIncForm({ section_id: "", shift_id: "", user_id: "" }); setIncDlg(true); }}><Plus className="mr-1 h-4 w-4" /> Add In-charge</Button>
             </div>
             <Table>
-              <TableHeader><TableRow><TableHead>সেকশন</TableHead><TableHead>শিফট</TableHead><TableHead>ইনচার্জ</TableHead><TableHead></TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Section</TableHead><TableHead>Shift</TableHead><TableHead>In-charge</TableHead><TableHead></TableHead></TableRow></TableHeader>
               <TableBody>
                 {incharges.map((i) => (
                   <TableRow key={i.id}>
@@ -407,7 +407,7 @@ const ProductionSetupPage = () => {
                     </TableCell>
                   </TableRow>
                 ))}
-                {!incharges.length && <TableRow><TableCell colSpan={4} className="text-center text-muted-foreground">কোনো ইনচার্জ ম্যাপিং নেই</TableCell></TableRow>}
+                {!incharges.length && <TableRow><TableCell colSpan={4} className="text-center text-muted-foreground">No in-charge mappings</TableCell></TableRow>}
               </TableBody>
             </Table>
           </CardContent></Card>
@@ -423,19 +423,19 @@ const ProductionSetupPage = () => {
 
       <Dialog open={macDlg} onOpenChange={setMacDlg}>
         <DialogContent>
-          <DialogHeader><DialogTitle>{macEdit ? "মেশিন সম্পাদনা" : "নতুন মেশিন"}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{macEdit ? "Edit Machine" : "New Machine"}</DialogTitle></DialogHeader>
           <div className="grid grid-cols-2 gap-3">
-            <div><Label>কোড</Label><Input value={macForm.code} onChange={(e) => setMacForm({ ...macForm, code: e.target.value })} /></div>
-            <div><Label>নাম</Label><Input value={macForm.name} onChange={(e) => setMacForm({ ...macForm, name: e.target.value })} /></div>
+            <div><Label>Code</Label><Input value={macForm.code} onChange={(e) => setMacForm({ ...macForm, code: e.target.value })} /></div>
+            <div><Label>Name</Label><Input value={macForm.name} onChange={(e) => setMacForm({ ...macForm, name: e.target.value })} /></div>
             <div>
-              <Label>শ্রেণি</Label>
+              <Label>Class</Label>
               <Select value={macForm.machine_class} onValueChange={(v) => setMacForm({ ...macForm, machine_class: v, machine_type: v === "printing" ? "printing" : "ibm" })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent><SelectItem value="moulding">মোল্ডিং</SelectItem><SelectItem value="printing">প্রিন্টিং</SelectItem></SelectContent>
+                <SelectContent><SelectItem value="moulding">Moulding</SelectItem><SelectItem value="printing">Printing</SelectItem></SelectContent>
               </Select>
             </div>
             <div>
-              <Label>ধরন</Label>
+              <Label>Type</Label>
               <Select value={macForm.machine_type} onValueChange={(v) => setMacForm({ ...macForm, machine_type: v })} disabled={macForm.machine_class === "printing"}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -446,49 +446,49 @@ const ProductionSetupPage = () => {
               </Select>
             </div>
             <div className="col-span-2">
-              <Label>সেকশন</Label>
+              <Label>Section</Label>
               <Select value={macForm.section_id} onValueChange={(v) => setMacForm({ ...macForm, section_id: v })}>
-                <SelectTrigger><SelectValue placeholder="সেকশন বাছুন" /></SelectTrigger>
+                <SelectTrigger><SelectValue placeholder="Select a section" /></SelectTrigger>
                 <SelectContent>{sections.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
               </Select>
             </div>
           </div>
-          <DialogFooter><Button onClick={saveMachine}>সংরক্ষণ</Button></DialogFooter>
+          <DialogFooter><Button onClick={saveMachine}>Save</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 
       <Dialog open={mldDlg} onOpenChange={setMldDlg}>
         <DialogContent>
-          <DialogHeader><DialogTitle>{mldEdit ? "মোল্ড সম্পাদনা" : "নতুন মোল্ড"}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{mldEdit ? "Edit Mould" : "New Mould"}</DialogTitle></DialogHeader>
           <div className="grid grid-cols-2 gap-3">
-            <div><Label>কোড</Label><Input value={mldForm.code} onChange={(e) => setMldForm({ ...mldForm, code: e.target.value })} /></div>
-            <div><Label>নাম</Label><Input value={mldForm.name} onChange={(e) => setMldForm({ ...mldForm, name: e.target.value })} /></div>
+            <div><Label>Code</Label><Input value={mldForm.code} onChange={(e) => setMldForm({ ...mldForm, code: e.target.value })} /></div>
+            <div><Label>Name</Label><Input value={mldForm.name} onChange={(e) => setMldForm({ ...mldForm, name: e.target.value })} /></div>
             <div>
-              <Label>মালিকানা</Label>
+              <Label>Ownership</Label>
               <Select value={mldForm.ownership} onValueChange={(v) => setMldForm({ ...mldForm, ownership: v })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent><SelectItem value="own">নিজস্ব</SelectItem><SelectItem value="customer">কাস্টমারের</SelectItem></SelectContent>
+                <SelectContent><SelectItem value="own">Own</SelectItem><SelectItem value="customer">Customer's</SelectItem></SelectContent>
               </Select>
             </div>
-            <div><Label>ক্যাভিটি</Label><Input type="number" min={1} value={mldForm.cavity_count} onChange={(e) => setMldForm({ ...mldForm, cavity_count: Number(e.target.value) })} /></div>
+            <div><Label>Cavity</Label><Input type="number" min={1} value={mldForm.cavity_count} onChange={(e) => setMldForm({ ...mldForm, cavity_count: Number(e.target.value) })} /></div>
             {mldForm.ownership === "customer" && (
               <div className="col-span-2">
-                <Label>কাস্টমার</Label>
+                <Label>Customer</Label>
                 <Select value={mldForm.customer_id} onValueChange={(v) => setMldForm({ ...mldForm, customer_id: v })}>
-                  <SelectTrigger><SelectValue placeholder="কাস্টমার বাছুন" /></SelectTrigger>
+                  <SelectTrigger><SelectValue placeholder="Select a customer" /></SelectTrigger>
                   <SelectContent>{customers.map((c) => <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
             )}
             <div className="col-span-2">
-              <Label>পণ্য (আউটপুট)</Label>
+              <Label>Product (output)</Label>
               <Select value={mldForm.product_id} onValueChange={(v) => setMldForm({ ...mldForm, product_id: v })}>
-                <SelectTrigger><SelectValue placeholder="পণ্য বাছুন" /></SelectTrigger>
+                <SelectTrigger><SelectValue placeholder="Select a product" /></SelectTrigger>
                 <SelectContent>{items.map((i) => <SelectItem key={i.id} value={i.id}>{i.label}</SelectItem>)}</SelectContent>
               </Select>
             </div>
             <div className="col-span-2">
-              <Label>যে মেশিনে চলে</Label>
+              <Label>Runs on machines</Label>
               <div className="mt-1 flex max-h-32 flex-wrap gap-2 overflow-auto rounded border p-2">
                 {machineOpts.map((m) => {
                   const on = mldForm.machine_ids.includes(m.id);
@@ -502,79 +502,79 @@ const ProductionSetupPage = () => {
               </div>
             </div>
           </div>
-          <DialogFooter><Button onClick={saveMould}>সংরক্ষণ</Button></DialogFooter>
+          <DialogFooter><Button onClick={saveMould}>Save</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 
       <Dialog open={cycDlg} onOpenChange={setCycDlg}>
         <DialogContent>
-          <DialogHeader><DialogTitle>{cycEdit ? "সাইকেল টাইম সম্পাদনা" : "নতুন সাইকেল টাইম"}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{cycEdit ? "Edit Cycle Time" : "New Cycle Time"}</DialogTitle></DialogHeader>
           <div className="grid grid-cols-2 gap-3">
             <div className="col-span-2">
-              <Label>মেশিন (ঐচ্ছিক)</Label>
+              <Label>Machine (optional)</Label>
               <Select value={cycForm.machine_id} onValueChange={(v) => setCycForm({ ...cycForm, machine_id: v })}>
-                <SelectTrigger><SelectValue placeholder="যেকোনো মেশিন" /></SelectTrigger>
+                <SelectTrigger><SelectValue placeholder="Any machine" /></SelectTrigger>
                 <SelectContent>{machineOpts.map((m) => <SelectItem key={m.id} value={m.id}>{m.label}</SelectItem>)}</SelectContent>
               </Select>
             </div>
             <div className="col-span-2">
-              <Label>মোল্ড (মোল্ডিং-এর জন্য)</Label>
+              <Label>Mould (for moulding)</Label>
               <Select value={cycForm.mould_id} onValueChange={(v) => setCycForm({ ...cycForm, mould_id: v, product_id: "" })}>
-                <SelectTrigger><SelectValue placeholder="মোল্ড বাছুন" /></SelectTrigger>
+                <SelectTrigger><SelectValue placeholder="Select a mould" /></SelectTrigger>
                 <SelectContent>{moulds.map((m) => <SelectItem key={m.id} value={m.id}>{m.code} — {m.name}</SelectItem>)}</SelectContent>
               </Select>
             </div>
             <div className="col-span-2">
-              <Label>পণ্য (প্রিন্টিং-এর জন্য)</Label>
+              <Label>Product (for printing)</Label>
               <Select value={cycForm.product_id} onValueChange={(v) => setCycForm({ ...cycForm, product_id: v, mould_id: "" })}>
-                <SelectTrigger><SelectValue placeholder="পণ্য বাছুন" /></SelectTrigger>
+                <SelectTrigger><SelectValue placeholder="Select a product" /></SelectTrigger>
                 <SelectContent>{items.map((i) => <SelectItem key={i.id} value={i.id}>{i.label}</SelectItem>)}</SelectContent>
               </Select>
             </div>
-            <div><Label>সাইকেল (সেকেন্ড)</Label><Input type="number" step="0.1" value={cycForm.cycle_seconds} onChange={(e) => setCycForm({ ...cycForm, cycle_seconds: Number(e.target.value) })} /></div>
-            <div><Label>ক্যাভিটি ওভাররাইড</Label><Input type="number" value={cycForm.cavity_override} onChange={(e) => setCycForm({ ...cycForm, cavity_override: e.target.value })} placeholder="মোল্ড থেকে" /></div>
+            <div><Label>Cycle (seconds)</Label><Input type="number" step="0.1" value={cycForm.cycle_seconds} onChange={(e) => setCycForm({ ...cycForm, cycle_seconds: Number(e.target.value) })} /></div>
+            <div><Label>Cavity Override</Label><Input type="number" value={cycForm.cavity_override} onChange={(e) => setCycForm({ ...cycForm, cavity_override: e.target.value })} placeholder="From mould" /></div>
           </div>
-          <DialogFooter><Button onClick={savecycle}>সংরক্ষণ</Button></DialogFooter>
+          <DialogFooter><Button onClick={savecycle}>Save</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 
       <Dialog open={rtDlg} onOpenChange={setRtDlg}>
         <DialogContent className="max-w-3xl">
-          <DialogHeader><DialogTitle>{rtEdit ? "রাউট সম্পাদনা" : "নতুন রাউট"}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{rtEdit ? "Edit Route" : "New Route"}</DialogTitle></DialogHeader>
           <div className="grid grid-cols-2 gap-3">
-            <div><Label>রাউটের নাম</Label><Input value={rtForm.name} onChange={(e) => setRtForm({ ...rtForm, name: e.target.value })} /></div>
+            <div><Label>Route Name</Label><Input value={rtForm.name} onChange={(e) => setRtForm({ ...rtForm, name: e.target.value })} /></div>
             <div>
-              <Label>ফাইনাল পণ্য</Label>
+              <Label>Final Product</Label>
               <Select value={rtForm.product_id} onValueChange={(v) => setRtForm({ ...rtForm, product_id: v })}>
-                <SelectTrigger><SelectValue placeholder="পণ্য বাছুন" /></SelectTrigger>
+                <SelectTrigger><SelectValue placeholder="Select a product" /></SelectTrigger>
                 <SelectContent>{items.map((i) => <SelectItem key={i.id} value={i.id}>{i.label}</SelectItem>)}</SelectContent>
               </Select>
             </div>
           </div>
           <div className="mt-2 space-y-2">
             <div className="flex items-center justify-between">
-              <Label>ধাপসমূহ</Label>
-              <Button size="sm" variant="outline" onClick={addStage}><Plus className="mr-1 h-3 w-3" /> ধাপ যোগ</Button>
+              <Label>Stages</Label>
+              <Button size="sm" variant="outline" onClick={addStage}><Plus className="mr-1 h-3 w-3" /> Add Stage</Button>
             </div>
             {rtStages.map((s, i) => (
               <div key={i} className="grid grid-cols-12 items-end gap-2 rounded border p-2">
-                <div className="col-span-1"><Label className="text-xs">ক্রম</Label><Input value={i + 1} readOnly /></div>
+                <div className="col-span-1"><Label className="text-xs">Seq</Label><Input value={i + 1} readOnly /></div>
                 <div className="col-span-2">
-                  <Label className="text-xs">ধাপ</Label>
+                  <Label className="text-xs">Stage</Label>
                   <Select value={s.stage_type} onValueChange={(v) => setStage(i, { stage_type: v as any })}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent><SelectItem value="moulding">মোল্ডিং</SelectItem><SelectItem value="printing">প্রিন্টিং</SelectItem></SelectContent>
+                    <SelectContent><SelectItem value="moulding">Moulding</SelectItem><SelectItem value="printing">Printing</SelectItem></SelectContent>
                   </Select>
                 </div>
                 <div className="col-span-3">
-                  <Label className="text-xs">ইনপুট</Label>
+                  <Label className="text-xs">Input</Label>
                   <Select value={s.input_item_id || ""} onValueChange={(v) => setStage(i, { input_item_id: v })}>
                     <SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
                     <SelectContent>{items.map((it) => <SelectItem key={it.id} value={it.id}>{it.label}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
                 <div className="col-span-3">
-                  <Label className="text-xs">আউটপুট</Label>
+                  <Label className="text-xs">Output</Label>
                   <Select value={s.output_item_id || ""} onValueChange={(v) => setStage(i, { output_item_id: v })}>
                     <SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
                     <SelectContent>{items.map((it) => <SelectItem key={it.id} value={it.id}>{it.label}</SelectItem>)}</SelectContent>
@@ -589,67 +589,67 @@ const ProductionSetupPage = () => {
                 </div>
                 <div className="col-span-1 flex items-center gap-1 pb-2">
                   <Badge variant={s.is_final ? "default" : "outline"} className="cursor-pointer"
-                    onClick={() => setRtStages((st) => st.map((x, ix) => ({ ...x, is_final: ix === i })))}>ফাইনাল</Badge>
+                    onClick={() => setRtStages((st) => st.map((x, ix) => ({ ...x, is_final: ix === i })))}>Final</Badge>
                 </div>
               </div>
             ))}
-            <p className="text-xs text-muted-foreground">শেষ ধাপটিই ফাইনাল হতে হবে — ফাইনাল ধাপের পণ্যই স্টোরে ফিনিশড গুডস হিসেবে যাবে।</p>
+            <p className="text-xs text-muted-foreground">The last stage must be the final one — the final stage's product is what goes to the store as finished goods.</p>
           </div>
-          <DialogFooter><Button onClick={saveRoute}>সংরক্ষণ</Button></DialogFooter>
+          <DialogFooter><Button onClick={saveRoute}>Save</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 
       <Dialog open={secDlg} onOpenChange={setSecDlg}>
         <DialogContent>
-          <DialogHeader><DialogTitle>{secEdit ? "সেকশন সম্পাদনা" : "নতুন সেকশন"}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{secEdit ? "Edit Section" : "New Section"}</DialogTitle></DialogHeader>
           <div className="space-y-3">
-            <div><Label>কোড</Label><Input value={secForm.code} onChange={(e) => setSecForm({ ...secForm, code: e.target.value })} /></div>
-            <div><Label>নাম</Label><Input value={secForm.name} onChange={(e) => setSecForm({ ...secForm, name: e.target.value })} /></div>
+            <div><Label>Code</Label><Input value={secForm.code} onChange={(e) => setSecForm({ ...secForm, code: e.target.value })} /></div>
+            <div><Label>Name</Label><Input value={secForm.name} onChange={(e) => setSecForm({ ...secForm, name: e.target.value })} /></div>
           </div>
-          <DialogFooter><Button onClick={saveSection}>সংরক্ষণ</Button></DialogFooter>
+          <DialogFooter><Button onClick={saveSection}>Save</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 
       <Dialog open={shfDlg} onOpenChange={setShfDlg}>
         <DialogContent>
-          <DialogHeader><DialogTitle>{shfEdit ? "শিফট সম্পাদনা" : "নতুন শিফট"}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{shfEdit ? "Edit Shift" : "New Shift"}</DialogTitle></DialogHeader>
           <div className="grid grid-cols-2 gap-3">
-            <div><Label>কোড</Label><Input value={shfForm.code} onChange={(e) => setShfForm({ ...shfForm, code: e.target.value })} /></div>
-            <div><Label>নাম</Label><Input value={shfForm.name} onChange={(e) => setShfForm({ ...shfForm, name: e.target.value })} /></div>
-            <div><Label>শুরু</Label><Input type="time" value={shfForm.start_time} onChange={(e) => setShfForm({ ...shfForm, start_time: e.target.value })} /></div>
-            <div><Label>শেষ</Label><Input type="time" value={shfForm.end_time} onChange={(e) => setShfForm({ ...shfForm, end_time: e.target.value })} /></div>
+            <div><Label>Code</Label><Input value={shfForm.code} onChange={(e) => setShfForm({ ...shfForm, code: e.target.value })} /></div>
+            <div><Label>Name</Label><Input value={shfForm.name} onChange={(e) => setShfForm({ ...shfForm, name: e.target.value })} /></div>
+            <div><Label>Start</Label><Input type="time" value={shfForm.start_time} onChange={(e) => setShfForm({ ...shfForm, start_time: e.target.value })} /></div>
+            <div><Label>End</Label><Input type="time" value={shfForm.end_time} onChange={(e) => setShfForm({ ...shfForm, end_time: e.target.value })} /></div>
           </div>
-          <DialogFooter><Button onClick={saveShift}>সংরক্ষণ</Button></DialogFooter>
+          <DialogFooter><Button onClick={saveShift}>Save</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 
       <Dialog open={incDlg} onOpenChange={setIncDlg}>
         <DialogContent>
-          <DialogHeader><DialogTitle>শিফট ইনচার্জ</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>Shift In-charge</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div>
-              <Label>সেকশন</Label>
+              <Label>Section</Label>
               <Select value={incForm.section_id} onValueChange={(v) => setIncForm({ ...incForm, section_id: v })}>
-                <SelectTrigger><SelectValue placeholder="সেকশন" /></SelectTrigger>
+                <SelectTrigger><SelectValue placeholder="Section" /></SelectTrigger>
                 <SelectContent>{sections.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
               </Select>
             </div>
             <div>
-              <Label>শিফট</Label>
+              <Label>Shift</Label>
               <Select value={incForm.shift_id} onValueChange={(v) => setIncForm({ ...incForm, shift_id: v })}>
-                <SelectTrigger><SelectValue placeholder="শিফট" /></SelectTrigger>
+                <SelectTrigger><SelectValue placeholder="Shift" /></SelectTrigger>
                 <SelectContent>{shifts.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
               </Select>
             </div>
             <div>
-              <Label>ইনচার্জ (ইউজার)</Label>
+              <Label>In-charge (user)</Label>
               <Select value={incForm.user_id} onValueChange={(v) => setIncForm({ ...incForm, user_id: v })}>
-                <SelectTrigger><SelectValue placeholder="ইউজার" /></SelectTrigger>
+                <SelectTrigger><SelectValue placeholder="User" /></SelectTrigger>
                 <SelectContent>{users.map((u) => <SelectItem key={u.id} value={u.id}>{u.label}</SelectItem>)}</SelectContent>
               </Select>
             </div>
           </div>
-          <DialogFooter><Button onClick={saveIncharge}>সংরক্ষণ</Button></DialogFooter>
+          <DialogFooter><Button onClick={saveIncharge}>Save</Button></DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
